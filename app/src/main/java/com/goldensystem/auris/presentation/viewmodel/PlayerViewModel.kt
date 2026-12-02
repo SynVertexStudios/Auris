@@ -3,6 +3,7 @@ package com.goldensystem.auris.presentation.viewmodel
 import android.annotation.SuppressLint
 import com.goldensystem.auris.data.repository.AurisOnlineRepository
 import android.app.Activity
+import com.goldensystem.auris.data.service.roku.RokuDevice
 import com.goldensystem.auris.data.model.Playlist
 import com.goldensystem.auris.data.preferences.PlaylistPreferencesRepository
 import android.content.ComponentName
@@ -260,6 +261,7 @@ class PlayerViewModel @Inject constructor(
     val playlistSelectionStateHolder: PlaylistSelectionStateHolder,
     private val sessionToken: SessionToken,
     private val mediaControllerFactory: com.goldensystem.auris.data.media.MediaControllerFactory,
+    private val rokuStateHolder: RokuStateHolder,
 ) : ViewModel() {
 
     private val _externalPlaybackError = MutableStateFlow<String?>(null)
@@ -445,6 +447,49 @@ class PlayerViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = ThemePreference.ALBUM_ART
         )
+        //roku
+    val rokuDevices: StateFlow<List<RokuDevice>> = rokuStateHolder.devices
+    val rokuScanning: StateFlow<Boolean> = rokuStateHolder.isScanning
+    val activeRokuDevice: StateFlow<RokuDevice?> = rokuStateHolder.activeDevice
+    val rokuConnecting: StateFlow<Boolean> = rokuStateHolder.isConnecting
+    val needsMediaAssistant: StateFlow<RokuDevice?> = rokuStateHolder.needsMediaAssistant
+    val mediaAssistantStoreUrl: String = rokuStateHolder.mediaAssistantStoreUrl
+    val rokuSupportsSeek: Boolean = rokuStateHolder.supportsSeek
+
+    fun dismissMediaAssistantPrompt() = rokuStateHolder.dismissMediaAssistantPrompt()
+    fun addRokuByIp(host: String) = rokuStateHolder.addManual(host)
+    fun rokuVolumeUp() = rokuStateHolder.volumeUp()
+    fun rokuVolumeDown() = rokuStateHolder.volumeDown()
+    fun rokuToggleMute() = rokuStateHolder.toggleMute()
+    fun selectRokuDevice(device: RokuDevice) {
+    viewModelScope.launch {
+        val castActive = castStateHolder.castSession.value != null
+        if (castActive && !rokuStateHolder.sessionActive) {
+            castRouteStateHolder.disconnect()
+            withTimeoutOrNull(6000) { castStateHolder.isRemotePlaybackActive.first { !it } }
+            delay(300)
+        }
+        rokuStateHolder.connect(device)
+        }
+    }
+    
+    private fun handleRemoteSongChanged(uriString: String?) {
+    castSongUiSyncJob?.cancel()
+    castSongUiSyncJob = viewModelScope.launch {
+        delay(220)
+        val currentSongId = stablePlayerState.value.currentSong?.id
+        if (currentSongId != null && currentSongId == lastCastSongUiSyncedId) {
+            return@launch
+        }
+        loadLyricsForCurrentSong()
+        uriString?.toUri()?.let { uri ->
+            themeStateHolder.extractAndGenerateColorScheme(uri, uriString)
+        }
+        if (currentSongId != null) {
+            lastCastSongUiSyncedId = currentSongId
+        }
+    }
+}
 
     val navBarCornerRadius: StateFlow<Int> = userPreferencesRepository.navBarCornerRadiusFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 32)
 
@@ -1832,24 +1877,21 @@ class PlayerViewModel @Inject constructor(
             onCastError = { message ->
                 viewModelScope.launch { _toastEvents.emit(message) }
             },
-            onSongChanged = { uriString ->
-                castSongUiSyncJob?.cancel()
-                castSongUiSyncJob = viewModelScope.launch {
-                    delay(220)
-                    val currentSongId = stablePlayerState.value.currentSong?.id
-                    if (currentSongId != null && currentSongId == lastCastSongUiSyncedId) {
-                        return@launch
-                    }
-                    loadLyricsForCurrentSong()
-                    uriString?.toUri()?.let { uri ->
-                        themeStateHolder.extractAndGenerateColorScheme(uri, uriString)
-                    }
-                    if (currentSongId != null) {
-                        lastCastSongUiSyncedId = currentSongId
-                    }
-                }
-            }
+            onSongChanged = ::handleRemoteSongChanged
         )
+        rokuStateHolder.initialize(
+    scope = viewModelScope,
+    getCurrentQueue = { _playerUiState.value.currentPlaybackQueue },
+    updateQueue = { q ->
+        _playerUiState.update { it.copy(currentPlaybackQueue = q.toPlaybackQueue()) }
+    },
+    onSheetVisible = { _isSheetVisible.value = true },
+    onTransferBackComplete = { startProgressUpdates() },
+    onCastError = { message ->
+        viewModelScope.launch { _toastEvents.emit(message) }
+    },
+    onSongChanged = ::handleRemoteSongChanged
+)
 
         viewModelScope.launch {
             val savedRepeatMode = userPreferencesRepository.repeatModeFlow.first()
@@ -1951,8 +1993,29 @@ class PlayerViewModel @Inject constructor(
             cancelPendingFullQueuePlayback()
         }
         val playbackContext =
-            if (contextSongs.any { it.id == song.id }) contextSongs else listOf(song)
-        val castSession = castStateHolder.castSession.value
+    if (contextSongs.any { it.id == song.id }) contextSongs else listOf(song)
+
+if (rokuStateHolder.sessionActive) {
+    if (rokuStateHolder.hasQueueLoaded() && rokuStateHolder.jumpToSong(song)) {
+        if (isVoluntaryPlay) incrementSongScore(song)
+        return
+    }
+    remoteQueueLoadJob?.cancel()
+    remoteQueueLoadJob = viewModelScope.launch {
+        val hydrated = hydrateSongsIfNeeded(playbackContext)
+        if (hydrated.isEmpty()) return@launch
+        val start = hydrated.firstOrNull { it.id == song.id } ?: hydrated.first()
+        rokuStateHolder.playQueue(
+            hydrated,
+            start,
+            playbackStateHolder.stablePlayerState.value.isShuffleEnabled
+        )
+    }
+    if (isVoluntaryPlay) incrementSongScore(song)
+    return
+}
+
+val castSession = castStateHolder.castSession.value
         if (castSession != null && castSession.remoteMediaClient != null) {
             val remoteMediaClient = castSession.remoteMediaClient!!
             val mediaStatus = remoteMediaClient.mediaStatus
@@ -2439,10 +2502,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun isRemoteSessionControllingPlayback(): Boolean {
-        val remoteClient = castStateHolder.castSession.value?.remoteMediaClient
-        return remoteClient != null &&
-                (castStateHolder.isRemotePlaybackActive.value || castStateHolder.isCastConnecting.value)
-    }
+    if (rokuStateHolder.sessionActive) return true
+    val remoteClient = castStateHolder.castSession.value?.remoteMediaClient
+    return remoteClient != null &&
+            (castStateHolder.isRemotePlaybackActive.value || castStateHolder.isCastConnecting.value)
+}
 
     private fun syncPlaybackPositionFromPlayer(
         mediaId: String?,
@@ -2956,11 +3020,36 @@ class PlayerViewModel @Inject constructor(
         }
         val effectiveStartSong = songsToPlay.firstOrNull { it.id == startSong.id } ?: songsToPlay.first()
 
-        if (playlistId != null && queueName != "None") {
-            appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
-        }
+if (playlistId != null && queueName != "None") {
+    appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
+}
 
-        val castSession = castStateHolder.castSession.value
+if (rokuStateHolder.sessionActive) {
+    clearPreparingSongIfMatching()
+    val loaded = rokuStateHolder.playQueue(
+        songsToPlay,
+        effectiveStartSong,
+        playbackStateHolder.stablePlayerState.value.isShuffleEnabled
+    )
+    if (!loaded) return
+    _playerUiState.update {
+        it.copy(
+            currentPlaybackQueue = songsToPlay.toPlaybackQueue(),
+            currentQueueSourceName = queueName
+        )
+    }
+    playbackStateHolder.updateStablePlayerState {
+        it.copy(
+            currentSong = effectiveStartSong,
+            isPlaying = true,
+            playWhenReady = true,
+            totalDuration = effectiveStartSong.duration.coerceAtLeast(0L)
+        )
+    }
+    return
+}
+
+val castSession = castStateHolder.castSession.value
         if (castSession != null && castSession.remoteMediaClient != null) {
             clearPreparingSongIfMatching()
             val remoteLoaded = castTransferStateHolder.playRemoteQueue(
@@ -3140,8 +3229,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun cycleRepeatMode() {
-        playbackStateHolder.cycleRepeatMode()
+    playbackStateHolder.cycleRepeatMode()
+    if (rokuStateHolder.sessionActive) {
+        rokuStateHolder.setRepeatMode(playbackStateHolder.stablePlayerState.value.repeatMode)
     }
+}
 
     private suspend fun setFavoriteStatusEverywhere(songId: String, isFavorite: Boolean) {
         musicRepository.setFavoriteStatus(songId, isFavorite)
@@ -3719,7 +3811,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun playPause() {
-        val castSession = castStateHolder.castSession.value
+        if (rokuStateHolder.sessionActive) {
+        rokuStateHolder.togglePlayPause()
+        return
+    }
+    val castSession = castStateHolder.castSession.value
         if (castSession != null && castSession.remoteMediaClient != null) {
             val remoteMediaClient = castSession.remoteMediaClient!!
             if (remoteMediaClient.isPlaying) {
@@ -3809,16 +3905,28 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun seekTo(position: Long) {
-        playbackStateHolder.seekTo(position)
+    if (rokuStateHolder.sessionActive) {
+        rokuStateHolder.seekTo(position)
+        return
     }
+    playbackStateHolder.seekTo(position)
+}
 
-    fun nextSong() {
-        playbackStateHolder.nextSong()
+fun nextSong() {
+    if (rokuStateHolder.sessionActive) {
+        rokuStateHolder.next()
+        return
     }
+    playbackStateHolder.nextSong()
+}
 
-    fun previousSong() {
-        playbackStateHolder.previousSong()
+fun previousSong() {
+    if (rokuStateHolder.sessionActive) {
+        rokuStateHolder.previous()
+        return
     }
+    playbackStateHolder.previousSong()
+}
 
     private fun startProgressUpdates() {
         playbackStateHolder.startProgressUpdates()
@@ -3997,22 +4105,30 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun selectRoute(route: MediaRouter.RouteInfo) {
-        castRouteStateHolder.selectRoute(route) { message ->
-            viewModelScope.launch { _toastEvents.emit(message) }
-        }
+    if (rokuStateHolder.sessionActive || rokuStateHolder.isConnecting.value) {
+        rokuStateHolder.disconnect(transferBack = false, stopServer = false)
     }
+    castRouteStateHolder.selectRoute(route) { message ->
+        viewModelScope.launch { _toastEvents.emit(message) }
+    }
+}
 
     fun disconnect(resetConnecting: Boolean = true) {
-        castRouteStateHolder.disconnect(resetConnecting = resetConnecting)
+    if (rokuStateHolder.sessionActive || rokuStateHolder.isConnecting.value) {
+        rokuStateHolder.disconnect()
+        return
     }
+    castRouteStateHolder.disconnect(resetConnecting = resetConnecting)
+}
 
     fun setRouteVolume(volume: Int) {
         castRouteStateHolder.setRouteVolume(volume)
     }
 
     fun refreshCastRoutes() {
-        castRouteStateHolder.refreshCastRoutes(viewModelScope)
-    }
+    castRouteStateHolder.refreshCastRoutes(viewModelScope)
+    rokuStateHolder.refresh()
+}
 
     override fun onCleared() {
         mediaControllerPlaybackListener?.let { listener ->
@@ -4029,6 +4145,7 @@ class PlayerViewModel @Inject constructor(
         stopProgressUpdates()
         listeningStatsTracker.onCleared()
         castTransferStateHolder.onCleared()
+        rokuStateHolder.onCleared()
         castStateHolder.onCleared()
         searchStateHolder.onCleared()
         aiStateHolder.onCleared()
@@ -4070,17 +4187,18 @@ class PlayerViewModel @Inject constructor(
             getUiState = { _playerUiState.value },
             updateUiState = { mutation -> _playerUiState.update(mutation) },
             disconnectRemoteIfNeeded = {
-                val hasCastSession = castStateHolder.castSession.value != null
-                val shouldDisconnectRemote = hasCastSession ||
-                    castStateHolder.isRemotePlaybackActive.value ||
-                    castStateHolder.isCastConnecting.value
-                if (shouldDisconnectRemote) {
-                    if (hasCastSession) {
-                        castTransferStateHolder.skipNextTransferBack()
-                    }
-                    disconnect()
-                }
-            },
+    val hasCastSession = castStateHolder.castSession.value != null
+    val hasRokuSession = rokuStateHolder.sessionActive
+    val shouldDisconnectRemote = hasCastSession || hasRokuSession ||
+        castStateHolder.isRemotePlaybackActive.value ||
+        castStateHolder.isCastConnecting.value
+    if (shouldDisconnectRemote) {
+        if (hasCastSession) {
+            castTransferStateHolder.skipNextTransferBack()
+        }
+        disconnect()  // já trata Roku no topo
+    }
+},
             clearPlayback = {
                 mediaController?.stop()
                 mediaController?.clearMediaItems()

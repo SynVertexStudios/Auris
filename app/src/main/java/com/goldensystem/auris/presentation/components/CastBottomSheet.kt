@@ -1,6 +1,11 @@
 package com.goldensystem.auris.presentation.components
 
 import android.Manifest
+import android.net.Uri
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.VolumeDown
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -178,6 +183,10 @@ fun CastBottomSheet(
     val bluetoothAudioDeviceStates by playerViewModel.bluetoothAudioDeviceStates.collectAsStateWithLifecycle()
     val isRemotePlaybackActive by playerViewModel.isRemotePlaybackActive.collectAsStateWithLifecycle()
     val isCastConnecting by playerViewModel.isCastConnecting.collectAsStateWithLifecycle()
+    val rokuDevices by playerViewModel.rokuDevices.collectAsStateWithLifecycle()
+    val activeRokuDevice by playerViewModel.activeRokuDevice.collectAsStateWithLifecycle()
+    val needsMediaAssistant by playerViewModel.needsMediaAssistant.collectAsStateWithLifecycle()
+    val rokuConnecting by playerViewModel.rokuConnecting.collectAsStateWithLifecycle()
     val trackVolume by playerViewModel.trackVolume.collectAsStateWithLifecycle()
     val isPlaying = playerViewModel.stablePlayerState.collectAsStateWithLifecycle().value.isPlaying
     val context = LocalContext.current
@@ -215,7 +224,8 @@ fun CastBottomSheet(
     }
 
     val activeRoute = selectedRoute?.takeUnless { it.isDefault }
-    val isRemoteSession = (isRemotePlaybackActive || isCastConnecting) && activeRoute != null
+    val isRemoteSession = activeRokuDevice != null ||
+    ((isRemotePlaybackActive || isCastConnecting) && activeRoute != null)
 
     val availableRoutes = if (isWifiEnabled) {
         routes.filterNot { it.isDefault }
@@ -260,7 +270,28 @@ fun CastBottomSheet(
                     )
                 }
             )
-        }
+            rokuDevices.forEach { roku ->
+    val isActive = activeRokuDevice?.id == roku.id
+    add(
+        CastDeviceUi(
+            id = "roku_${roku.id}",
+            name = roku.name,
+            deviceType = MediaRouter.RouteInfo.DEVICE_TYPE_TV,
+            playbackType = MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE,
+            connectionState = when {
+                isActive && rokuConnecting -> MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
+                isActive -> MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
+                else -> MediaRouter.RouteInfo.CONNECTION_STATE_DISCONNECTED
+            },
+            volumeHandling = MediaRouter.RouteInfo.PLAYBACK_VOLUME_FIXED,
+            volume = 0,
+            volumeMax = 0,
+            isSelected = isActive
+            )
+        )
+    }
+}
+        
 
         if (isBluetoothEnabled) {
             bluetoothDevices.forEach { bluetoothDevice ->
@@ -288,38 +319,61 @@ fun CastBottomSheet(
         }
     }
 
-    val activeDevice = if (isRemoteSession) {
-        val remoteRoute = checkNotNull(activeRoute)
-        ActiveDeviceUi(
-            id = remoteRoute.id,
-            title = remoteRoute.name,
-            subtitle = stringResource(R.string.presentation_batch_g_cast_subtitle_session),
-            isRemote = true,
-            icon = when (remoteRoute.deviceType) {
-                MediaRouter.RouteInfo.DEVICE_TYPE_TV -> Icons.Rounded.Tv
-                MediaRouter.RouteInfo.DEVICE_TYPE_REMOTE_SPEAKER, MediaRouter.RouteInfo.DEVICE_TYPE_BUILTIN_SPEAKER -> Icons.Rounded.Speaker
-                MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH_A2DP -> Icons.Rounded.Bluetooth
-                else -> Icons.Filled.Cast
-            },
-            isConnecting = isCastConnecting,
-            volume = routeVolume.toFloat().coerceAtLeast(0f),
-            volumeRange = 0f..remoteRoute.volumeMax.toFloat().coerceAtLeast(1f),
-            connectionLabel = if (isCastConnecting) stringResource(R.string.presentation_batch_g_cast_connecting) else stringResource(R.string.presentation_batch_g_cast_connected)
-        )
-    } else {
-        val isBluetoothAudio = isBluetoothEnabled && !activeBluetoothName.isNullOrEmpty()
-        ActiveDeviceUi(
-            id = "phone",
-            title = if (isBluetoothAudio) activeBluetoothName!! else stringResource(R.string.presentation_batch_g_cast_this_phone),
-            subtitle = if (isBluetoothAudio) stringResource(R.string.presentation_batch_g_cast_bluetooth_audio) else stringResource(R.string.presentation_batch_g_cast_local_playback),
-            isRemote = false,
-            icon = if (isBluetoothAudio) Icons.Rounded.Bluetooth else Icons.Rounded.Headphones,
-            isConnecting = false,
-            volume = trackVolume,
-            volumeRange = 0f..1f,
-            connectionLabel = if (isPlaying) stringResource(R.string.presentation_batch_g_cast_playing) else stringResource(R.string.presentation_batch_g_cast_paused)
-        )
-    }
+    val activeDevice = if (isRemoteSession && activeRokuDevice != null) {
+    // ─── Ramo 1: Roku (NOVO) ───────────────────────────────
+    val roku = activeRokuDevice!!
+    ActiveDeviceUi(
+        id = "roku_${roku.id}",
+        title = roku.name,
+        subtitle = stringResource(R.string.presentation_batch_g_cast_subtitle_session),
+        isRemote = true,
+        icon = Icons.Rounded.Tv,
+        isConnecting = rokuConnecting,
+        volume = 0f,
+        volumeRange = 0f..1f,
+        connectionLabel = if (rokuConnecting) {
+            stringResource(R.string.presentation_batch_g_cast_connecting)
+        } else {
+            stringResource(R.string.presentation_batch_g_cast_connected)
+        },
+        showVolumeSlider = false
+    )
+} else if (isRemoteSession) {
+    // ─── Ramo 2: Cast remoto (o que já existia) ────────────
+    val remoteRoute = checkNotNull(activeRoute)
+    ActiveDeviceUi(
+        id = remoteRoute.id,
+        title = remoteRoute.name,
+        subtitle = stringResource(R.string.presentation_batch_g_cast_subtitle_session),
+        isRemote = true,
+        icon = when (remoteRoute.deviceType) {
+            MediaRouter.RouteInfo.DEVICE_TYPE_TV -> Icons.Rounded.Tv
+            MediaRouter.RouteInfo.DEVICE_TYPE_REMOTE_SPEAKER, MediaRouter.RouteInfo.DEVICE_TYPE_BUILTIN_SPEAKER -> Icons.Rounded.Speaker
+            MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH_A2DP -> Icons.Rounded.Bluetooth
+            else -> Icons.Filled.Cast
+        },
+        isConnecting = isCastConnecting,
+        volume = routeVolume.toFloat().coerceAtLeast(0f),
+        volumeRange = 0f..remoteRoute.volumeMax.toFloat().coerceAtLeast(1f),
+        connectionLabel = if (isCastConnecting) stringResource(R.string.presentation_batch_g_cast_connecting) else stringResource(R.string.presentation_batch_g_cast_connected),
+        showVolumeSlider = true
+    )
+} else {
+    // ─── Ramo 3: Celular (o que já existia) ────────────────
+    val isBluetoothAudio = isBluetoothEnabled && !activeBluetoothName.isNullOrEmpty()
+    ActiveDeviceUi(
+        id = "phone",
+        title = if (isBluetoothAudio) activeBluetoothName!! else stringResource(R.string.presentation_batch_g_cast_this_phone),
+        subtitle = if (isBluetoothAudio) stringResource(R.string.presentation_batch_g_cast_bluetooth_audio) else stringResource(R.string.presentation_batch_g_cast_local_playback),
+        isRemote = false,
+        icon = if (isBluetoothAudio) Icons.Rounded.Bluetooth else Icons.Rounded.Headphones,
+        isConnecting = false,
+        volume = trackVolume,
+        volumeRange = 0f..1f,
+        connectionLabel = if (isPlaying) stringResource(R.string.presentation_batch_g_cast_playing) else stringResource(R.string.presentation_batch_g_cast_paused),
+        showVolumeSlider = true
+    )
+}
 
     val uiState = CastSheetUiState(
         wifiRadioOn = isWifiRadioOn,
@@ -369,15 +423,19 @@ fun CastBottomSheet(
                     CastSheetContent(
                         state = uiState,
                         onSelectDevice = { id ->
-                            when {
-                                id.startsWith("bluetooth_") -> {
-                                    val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(intent)
-                                }
-                     else -> routes.firstOrNull { it.id == id }?.let { playerViewModel.selectRoute(it) }
-                            }
-                        },
+    when {
+        id.startsWith("bluetooth_") -> {
+            val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+        id.startsWith("roku_") -> {
+            rokuDevices.firstOrNull { "roku_${it.id}" == id }
+                ?.let { playerViewModel.selectRokuDevice(it) }
+        }
+        else -> routes.firstOrNull { it.id == id }?.let { playerViewModel.selectRoute(it) }
+    }
+},
                         onDisconnect = {
                             playerViewModel.disconnect()
                             onDismiss()
@@ -403,10 +461,40 @@ fun CastBottomSheet(
                             playerViewModel.refreshCastRoutes()
                             playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = true)
                         },
+                          onRokuVolumeUp = { playerViewModel.rokuVolumeUp() },
+                          onRokuVolumeDown = { playerViewModel.rokuVolumeDown() },
                         startWithControls = isRemoteSession
                     )
                 }
             }
+        }
+    }
+        needsMediaAssistant?.let { device ->
+        AlertDialog(
+            onDismissRequest = { playerViewModel.dismissMediaAssistantPrompt() },
+            title = { Text("Falta um canal na ${device.name}") },
+            text = {
+                Text(
+                    "Instale o canal gratuito \"Media Assistant\" pela Channel Store da Roku e tente de novo."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse(playerViewModel.mediaAssistantStoreUrl)
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                    playerViewModel.dismissMediaAssistantPrompt()
+                }) { Text("Abrir página") }
+            },
+            dismissButton = {
+                TextButton(onClick = { playerViewModel.dismissMediaAssistantPrompt() }) {
+                    Text("Agora não")
+                    }
+                }
+            )
         }
     }
 }
@@ -434,7 +522,8 @@ private data class ActiveDeviceUi(
     val isConnecting: Boolean,
     val volume: Float,
     val volumeRange: ClosedFloatingPointRange<Float>,
-    val connectionLabel: String
+    val connectionLabel: String,
+    val showVolumeSlider: Boolean = true
 )
 
 private data class CastSheetUiState(
@@ -572,6 +661,8 @@ private fun CastSheetContent(
     onTurnOnWifi: () -> Unit,
     onOpenBluetoothSettings: () -> Unit,
     onRefresh: () -> Unit,
+    onRokuVolumeUp: () -> Unit = {},
+    onRokuVolumeDown: () -> Unit = {},
     startWithControls: Boolean = true
 ) {
     val allConnectivityOff = !state.wifiEnabled && !state.isBluetoothEnabled
@@ -657,15 +748,17 @@ private fun CastSheetContent(
             ) { page ->
                 when (page) {
                     0 -> CastControlsTabContent(
-                        state = state,
-                        allConnectivityOff = allConnectivityOff,
-                        onDisconnect = onDisconnect,
-                        onVolumeChange = onVolumeChange,
-                        onTurnOnWifi = onTurnOnWifi,
-                        onOpenBluetoothSettings = onOpenBluetoothSettings,
-                        onRefresh = onRefresh,
-                        bottomSpacing = 20.dp,
-                    )
+    state = state,
+    allConnectivityOff = allConnectivityOff,
+    onDisconnect = onDisconnect,
+    onVolumeChange = onVolumeChange,
+    onTurnOnWifi = onTurnOnWifi,
+    onOpenBluetoothSettings = onOpenBluetoothSettings,
+    onRefresh = onRefresh,
+    onRokuVolumeUp = onRokuVolumeUp,
+    onRokuVolumeDown = onRokuVolumeDown,
+    bottomSpacing = 20.dp,
+)
                     1 -> CastDevicesTabContent(
                         state = state,
                         allConnectivityOff = allConnectivityOff,
@@ -757,6 +850,8 @@ private fun CastControlsTabContent(
     onTurnOnWifi: () -> Unit,
     onOpenBluetoothSettings: () -> Unit,
     onRefresh: () -> Unit,
+    onRokuVolumeUp: () -> Unit = {},
+    onRokuVolumeDown: () -> Unit = {},
     bottomSpacing: Dp,
 ) {
     Column(
@@ -768,7 +863,9 @@ private fun CastControlsTabContent(
         ActiveDeviceHero(
             device = state.activeDevice,
             onDisconnect = onDisconnect,
-            onVolumeChange = onVolumeChange
+            onVolumeChange = onVolumeChange,
+            onRokuVolumeUp = onRokuVolumeUp,
+            onRokuVolumeDown = onRokuVolumeDown
         )
 
         Column(
@@ -899,7 +996,9 @@ private fun CastDevicesTabContent(
 private fun ActiveDeviceHero(
     device: ActiveDeviceUi,
     onDisconnect: () -> Unit,
-    onVolumeChange: (Float) -> Unit
+    onVolumeChange: (Float) -> Unit,
+    onRokuVolumeUp: () -> Unit = {},
+    onRokuVolumeDown: () -> Unit = {}
 ) {
     var sliderValue by remember(device.id, device.volume) { mutableFloatStateOf(device.volume) }
     LaunchedEffect(device.volume) { sliderValue = device.volume }
@@ -1027,70 +1126,103 @@ private fun ActiveDeviceHero(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (device.isRemote) stringResource(R.string.presentation_batch_g_cast_volume_device) else stringResource(R.string.presentation_batch_g_cast_volume_phone),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                    Text(
-                        text = buildVolumeLabel(sliderValue, device.volumeRange.endInclusive),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
+           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (device.isRemote) stringResource(R.string.presentation_batch_g_cast_volume_device) else stringResource(R.string.presentation_batch_g_cast_volume_phone),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+        if (device.showVolumeSlider) {
+            Text(
+                text = buildVolumeLabel(sliderValue, device.volumeRange.endInclusive),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+        }
+    }
+
+    if (device.showVolumeSlider) {
+        val interactionSource = remember { MutableInteractionSource() }
+        Slider(
+            value = sliderValue.coerceIn(device.volumeRange.start, device.volumeRange.endInclusive),
+            onValueChange = { newValue ->
+                sliderValue = newValue
+                val quantized = if (device.volumeRange.endInclusive <= 1f) {
+                    (newValue * 20).toInt()
+                } else {
+                    newValue.toInt()
                 }
-                val interactionSource = remember { MutableInteractionSource() }
-                Slider(
-                    value = sliderValue.coerceIn(device.volumeRange.start, device.volumeRange.endInclusive),
-                    onValueChange = { newValue ->
-                        sliderValue = newValue
-                        val quantized = if (device.volumeRange.endInclusive <= 1f) {
-                            (newValue * 20).toInt()
-                        } else {
-                            newValue.toInt()
-                        }
-                        if (quantized != lastStep) {
-                            lastStep = quantized
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        onVolumeChange(newValue)
-                    },
-                    valueRange = device.volumeRange,
-                    track = { sliderState ->
-                        SliderDefaults.Track(
-                            sliderState = sliderState,
-                            modifier = Modifier
-                                .height(30.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                            colors = SliderDefaults.colors(
-                                activeTrackColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                inactiveTrackColor = MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.2f),
-                                thumbColor = MaterialTheme.colorScheme.onTertiary
-                            )
-                        )
-                    },
-                    thumb = { sliderState ->
-                        SliderDefaults.Thumb(
-                            modifier = Modifier
-                                .height(36.dp),
-                            interactionSource = interactionSource,
-                            sliderState = sliderState,
-                            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.onTertiaryContainer)
-                        )
-                    },
+                if (quantized != lastStep) {
+                    lastStep = quantized
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onVolumeChange(newValue)
+            },
+            valueRange = device.volumeRange,
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    modifier = Modifier
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(12.dp)),
                     colors = SliderDefaults.colors(
-                        activeTrackColor = MaterialTheme.colorScheme.tertiary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f),
+                        activeTrackColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        inactiveTrackColor = MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.2f),
                         thumbColor = MaterialTheme.colorScheme.onTertiary
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+                    )
                 )
+            },
+            thumb = { sliderState ->
+                SliderDefaults.Thumb(
+                    modifier = Modifier.height(36.dp),
+                    interactionSource = interactionSource,
+                    sliderState = sliderState,
+                    colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.onTertiaryContainer)
+                )
+            },
+            colors = SliderDefaults.colors(
+                activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                inactiveTrackColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f),
+                thumbColor = MaterialTheme.colorScheme.onTertiary
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onRokuVolumeDown,
+                enabled = !device.isConnecting,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                ),
+                modifier = Modifier.size(52.dp)
+            ) {
+                Icon(Icons.Rounded.VolumeDown, contentDescription = "Volume -")
             }
+            IconButton(
+                onClick = onRokuVolumeUp,
+                enabled = !device.isConnecting,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                ),
+                modifier = Modifier.size(52.dp)
+            ) {
+                Icon(Icons.Rounded.VolumeUp, contentDescription = "Volume +")
+            }
+        }
+    }
+}
         }
     }
 }

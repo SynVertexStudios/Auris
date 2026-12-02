@@ -469,13 +469,10 @@ class MediaFileHttpServerService : Service() {
                                         return@get
                                     }
 
-                                    // FLAC: Cast DMR supports FLAC natively but its duration
-                                    // estimate is wrong (VBR + missing seektable → reported duration
-                                    // differs from actual), so seeking overshoots and lands near EOF
-                                    // causing an involuntary track skip. Transcode to AAC-ADTS so
-                                    // Cast gets a CBR stream it can seek accurately.
-                                    val isFlac = codecInfo?.codecMime == "audio/flac"
-                                    if (isFlac && codecInfo != null && isFlacTranscodeSupported(codecInfo)) {
+                                    // pt=1 → pedido da Roku: NÃO transcodificar FLAC (ela toca nativo).
+                   val isFlac = codecInfo?.codecMime == "audio/flac" &&
+                       call.request.queryParameters["pt"] != "1"
+                       if (isFlac && codecInfo != null && isFlacTranscodeSupported(codecInfo)) {
                                         Timber.tag(castHttpLogTag).i(
                                             "GET /song FLAC→AAC transcode-cache songId=%s sr=%d ch=%d",
                                             song.id, codecInfo.sampleRate, codecInfo.channelCount
@@ -617,9 +614,11 @@ class MediaFileHttpServerService : Service() {
                                         return@head
                                     }
 
-                                    // FLAC: transcoded to AAC-ADTS for reliable Cast seeking.
-                                    val isFlac = codecInfo?.codecMime == "audio/flac"
-                                    if (isFlac && codecInfo != null && isFlacTranscodeSupported(codecInfo)) {
+                    // FLAC: transcoded to AAC-ADTS for reliable Cast seeking,
+                    // EXCETO quando pt=1 (Roku) pede o FLAC nativo.
+                    val isFlac = codecInfo?.codecMime == "audio/flac" &&
+                        call.request.queryParameters["pt"] != "1"
+                          if (isFlac && codecInfo != null && isFlacTranscodeSupported(codecInfo)) {
                                         call.response.header(HttpHeaders.ContentType, "audio/aac")
                                         val entry = transcodeCache[song.id]
                                         if (entry != null && entry.done && entry.tempFile.exists()) {
