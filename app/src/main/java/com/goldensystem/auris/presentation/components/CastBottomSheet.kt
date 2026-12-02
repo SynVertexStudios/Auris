@@ -492,10 +492,9 @@ fun CastBottomSheet(
             dismissButton = {
                 TextButton(onClick = { playerViewModel.dismissMediaAssistantPrompt() }) {
                     Text("Agora não")
-                    }
                 }
-            )
-        }
+            }
+        )
     }
 }
 
