@@ -43,3 +43,5 @@ idversion.json
 *.keystore
 *.jks*.keystore
 *.jks
+.git-broken-backup/
+backup-auris/
