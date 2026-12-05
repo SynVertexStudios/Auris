@@ -86,23 +86,26 @@ class RokuPlayer(
 
     // ---------------------------------------------------------------- API pública
 
-    suspend fun load(
-        songs: List<Song>,
-        startIndex: Int,
-        repeatMode: Int,
-        serverAddress: String,
-        authToken: String?
-    ): Boolean {
-        if (songs.isEmpty()) return false
-        this.queue = songs
-        this.repeatMode = repeatMode
-        this.serverAddress = serverAddress
-        this.authToken = authToken
-        consecutiveFailures = 0
-        val ok = playIndex(startIndex.coerceIn(0, songs.lastIndex), forceLaunch = true)
-        if (ok) startPolling()
-        return ok
-    }
+suspend fun load(
+    songs: List<Song>,
+    startIndex: Int,
+    repeatMode: Int,
+    serverAddress: String,
+    authToken: String?
+): Boolean {
+    if (songs.isEmpty()) return false
+    this.queue = songs
+    this.repeatMode = repeatMode
+    this.serverAddress = serverAddress
+    this.authToken = authToken
+    consecutiveFailures = 0
+    
+    // ForceLaunch de true para false
+    val ok = playIndex(startIndex.coerceIn(0, songs.lastIndex), forceLaunch = false)
+    
+    if (ok) startPolling()
+    return ok
+}
 
     fun play() {
         if (lastStatus?.state?.hasMedia != true) {
@@ -164,27 +167,49 @@ class RokuPlayer(
     // ---------------------------------------------------------------- envio de faixas
 
     private suspend fun playIndex(target: Int, forceLaunch: Boolean = false): Boolean =
-        commandMutex.withLock {
-            val song = queue.getOrNull(target) ?: return@withLock false
-            index = target
-            enqueuedIndex = null
-            idleStreak = 0
-            hadMedia = false
-            lastCommandAt = SystemClock.elapsedRealtime()
-            awaitingStartSince = lastCommandAt
-            statusAtCommand = lastStatus
+    commandMutex.withLock {
+        val song = queue.getOrNull(target) ?: return@withLock false
+        index = target
+        enqueuedIndex = null
+        idleStreak = 0
+        hadMedia = false
+        lastCommandAt = SystemClock.elapsedRealtime()
+        awaitingStartSince = lastCommandAt
+        statusAtCommand = lastStatus
 
-            val request = buildRequest(song, enqueue = false)
-            val viaInput = !forceLaunch && channelOpened && ecp.isMediaAssistantActive(baseUrl)
-            var ok = ecp.playAudio(baseUrl, request, viaInput)
-            if (!ok && viaInput) ok = ecp.playAudio(baseUrl, request, viaInput = false)
-            if (ok) channelOpened = true else awaitingStartSince = 0L
-            Timber.tag(TAG).i("playIndex(%d) songId=%s viaInput=%s ok=%s", target, song.id, viaInput, ok)
+        val request = buildRequest(song, enqueue = false)
+        
+        var viaInput = false
+        var ok = false
 
-            publish(song, isPlaying = ok, isBuffering = ok, positionMs = 0L, durationMs = 0L)
-            if (!ok) _events.tryEmit(RokuEvent.Error("A Roku não respondeu. Verifique se ela está ligada e na mesma rede."))
-            ok
+        // 1. Tenta enviar via /input se o canal já estava aberto ou se não estamos forçando.
+        // Isso impede que a TV feche e abra o canal (o "restart") desnecessariamente.
+        if (channelOpened || !forceLaunch) {
+            viaInput = true
+            ok = ecp.playAudio(baseUrl, request, viaInput = true)
+            if (!ok) {
+                Timber.tag(TAG).w("Falha no /input (canal fechado). Tentando /launch...")
+            }
         }
+
+        // 2. Se falhou o input ou se foi forçado, manda o /launch para abrir o canal.
+        if (!ok) {
+            viaInput = false
+            ok = ecp.playAudio(baseUrl, request, viaInput = false)
+        }
+        
+        if (ok) {
+            channelOpened = true
+        } else {
+            awaitingStartSince = 0L
+        }
+        
+        Timber.tag(TAG).i("playIndex(%d) songId=%s viaInput=%s ok=%s", target, song.id, viaInput, ok)
+
+        publish(song, isPlaying = ok, isBuffering = ok, positionMs = 0L, durationMs = 0L)
+        if (!ok) _events.tryEmit(RokuEvent.Error("A Roku não respondeu. Verifique se ela está ligada e na mesma rede."))
+        ok
+    }
 
     private suspend fun enqueueNext() = commandMutex.withLock {
         val next = nextIndexAfter(index) ?: return@withLock

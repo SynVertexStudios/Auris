@@ -394,47 +394,47 @@ end sub
 
 sub trackvideoprogress()
     TRY
-        if (m.video.state = "playing")
+        if (m.video.state = "playing" or m.video.state = "paused")
             if (m.parsedDeeplink.isLive = true and m.parsedDeeplink.isLive <> Invalid)
                 SetLive()
-            ' If The file has a valid duration
-            elseif (m.video.duration <> Invalid and m.video.duration > 0)
-
-                SetBarLive(false)
-
-                curTime = m.video.position
-                duration = m.video.duration
-
-                if (m.parsedDeeplink.timeOffset <> Invalid)
-                    ' Setting to live to disable seeking while using custom duration
-                    m.noSeeking = true
-                    curTime = m.video.position + m.parsedDeeplink.timeOffset
-                else
-                    m.noSeeking = false
-                end if
-
-                if (m.parsedDeeplink.duration <> Invalid)
-                    ' Setting to live to disable seeking while using custom duration
-                    m.noSeeking = true
-                    duration = m.parsedDeeplink.duration
-                else
-                    m.noSeeking = false
-                end if
-
-                if (curTime > duration + 2)
-                    ' Setting to live if current media time has passed the known duration
-                    throw "curTime has exceed the duration"
-                end if
-
-                m.videototal.text = ConvertSec(duration)
-                SetProgress(curTime / duration)
-                m.videotime.text = ConvertSec(curTime)
             else
-                SetLive()
+                ' REGRA DE OURO: O Roku mente sobre a duração de streams AAC.
+                ' A duração do celular (m.parsedDeeplink.duration) é a verdade absoluta.
+                duration = m.parsedDeeplink.duration
+                
+                ' Se por algum motivo o celular não mandou (ou mandou 0), aí usa a do player
+                if (duration = Invalid or duration <= 0)
+                    duration = m.video.duration
+                end if
+
+                ' Se os dois forem inválidos, aí sim é Live de verdade
+                if (duration = Invalid or duration <= 0)
+                    SetLive()
+                else
+                    SetBarLive(false)
+                    curTime = m.video.position
+
+                    if (m.parsedDeeplink.timeOffset <> Invalid)
+                        m.noSeeking = true
+                        curTime = m.video.position + m.parsedDeeplink.timeOffset
+                    else
+                        m.noSeeking = false
+                    end if
+
+                    ' Se o player do Roku estiver tentando tocar além do que deveria
+                    ' (porque ele achou que era um arquivo longo), trava no final
+                    if (curTime > duration)
+                        curTime = duration
+                    end if
+
+                    m.videototal.text = ConvertSec(duration)
+                    SetProgress(curTime / duration)
+                    m.videotime.text = ConvertSec(curTime)
+                end if
             end if
         end if
     CATCH e
-        print("Somthing failed during video progress track falling to live")
+        print("Something failed during video progress track")
         SetLive()
     END TRY
 end sub

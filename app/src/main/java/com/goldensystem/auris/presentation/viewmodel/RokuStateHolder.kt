@@ -111,24 +111,42 @@ class RokuStateHolder @Inject constructor(
 
     // ------------------------------------------------------------ descoberta
 
-    fun refresh() {
-        val s = scope ?: return
-        if (_isScanning.value) return
-        s.launch {
-            _isScanning.value = true
-            try {
-                val found = discovery.scan()
-                if (found.isNotEmpty()) {
-                    val active = _activeDevice.value
-                    _devices.value = (found + listOfNotNull(active?.takeIf { a -> found.none { it.id == a.id } }))
-                        .distinctBy { it.id }
+fun refresh() {
+    val s = scope ?: return
+    if (_isScanning.value) return
+    s.launch {
+        _isScanning.value = true
+        try {
+            val found = discovery.scan()
+            if (found.isNotEmpty()) {
+                val active = _activeDevice.value
+                val previousDevices = _devices.value
+
+                // Mescla os novos resultados com os antigos para não perder o nome bom
+                val merged = found.map { newDevice ->
+                    val oldDevice = previousDevices.firstOrNull { it.id == newDevice.id }
+                    
+                    // Se a nova varredura falhou em pegar o nome (caiu no fallback "Roku (IP)")
+                    // mas nós já conhecíamos o nome verdadeiro da varredura anterior, mantemos o antigo.
+                    if (oldDevice != null && 
+                        newDevice.name.startsWith("Roku (") && 
+                        !oldDevice.name.startsWith("Roku (")
+                    ) {
+                        newDevice.copy(name = oldDevice.name)
+                    } else {
+                        newDevice
+                    }
                 }
-            } finally {
-                _isScanning.value = false
+
+                // Atualiza a lista final
+                _devices.value = (merged + listOfNotNull(active?.takeIf { a -> merged.none { it.id == a.id } }))
+                    .distinctBy { it.id }
             }
+        } finally {
+            _isScanning.value = false
         }
     }
-
+}
     /** Fallback para roteadores que bloqueiam multicast. */
     fun addManual(host: String) {
         scope?.launch {
