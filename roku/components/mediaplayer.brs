@@ -164,10 +164,17 @@ sub seekToSeconds(target)
 end sub
 
 sub updateMetadata(deeplink)
-    ' Update Audio Metadata
     SetAlbumName(deeplink.albumName)
     m.songname.text = deeplink.songName
     m.artistname.text = deeplink.artistName
+    
+    ' NOVO: Lógica para exibir o nome real em vez do AAC
+    fmtToDisplay = deeplink.songFormat
+    if (deeplink.origFormat <> Invalid and deeplink.origFormat <> "")
+        fmtToDisplay = deeplink.origFormat
+    end if
+    SetFormatPill(fmtToDisplay)
+
     if (deeplink.albumArt <> "")
         if (deeplink.albumArt = "default")
             m.albumart.uri = m.defaultCover
@@ -194,7 +201,6 @@ sub playaudio()
     audiocontent.url = m.parsedDeeplink.u
     audiocontent.streamformat = m.parsedDeeplink.songFormat
 
-    ' NOVO: &start=<segundos> começa a tocar já nessa posição (ex.: transferência do celular)
     if (m.parsedDeeplink.start <> Invalid and m.parsedDeeplink.start > 0)
         audiocontent.playStart = m.parsedDeeplink.start
     end if
@@ -204,7 +210,13 @@ sub playaudio()
     SetAlbumName(m.parsedDeeplink.albumName)
     m.songname.text = m.parsedDeeplink.songName
     m.artistname.text = m.parsedDeeplink.artistName
-    SetFormatPill(m.parsedDeeplink.songFormat)
+    
+    ' NOVO: Lógica para exibir o nome real em vez do AAC
+    fmtToDisplay = m.parsedDeeplink.songFormat
+    if (m.parsedDeeplink.origFormat <> Invalid and m.parsedDeeplink.origFormat <> "")
+        fmtToDisplay = m.parsedDeeplink.origFormat
+    end if
+    SetFormatPill(fmtToDisplay)
 
     if (m.parsedDeeplink.albumArt <> "")
         m.albumart.uri = m.parsedDeeplink.albumArt
@@ -214,7 +226,6 @@ sub playaudio()
         SetBg("")
     end if
 
-    ' reinicia a barra para a nova faixa
     SetBarLive(false)
     SetProgress(0)
     m.albumfade.visible = false

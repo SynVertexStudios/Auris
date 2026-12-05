@@ -13,12 +13,7 @@ function ListenInput()
         print "INPUT EVENT!"
         if msg.isInput()
             inputData = msg.getInfo()
-            'print inputData'
-            for each item in inputData
-                print item  +": " inputData[item]
-            end for
 
-            ' pass the deeplink to UI
             deeplink = Invalid
 
             if inputData <> Invalid
@@ -32,6 +27,7 @@ function ListenInput()
                     artistName: check(tr("Unknown Artist"), inputData.artistName)
                     albumArt: check("", inputData.albumArt)
                     songFormat: check("", inputData.songFormat)
+                    origFormat: check("", inputData.origFormat) ' NOVO AQUI
                     videoFormat: check("", inputData.videoFormat)
                     videoSubs: check("", inputData.videoSubs)
                     timeOffset: strToInt(inputData.timeOffset)

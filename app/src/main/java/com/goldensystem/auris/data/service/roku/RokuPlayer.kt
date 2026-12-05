@@ -100,7 +100,7 @@ suspend fun load(
     this.authToken = authToken
     consecutiveFailures = 0
     
-    // ForceLaunch de true para false
+    // Deixamos false para tentar reaproveitar o canal se ele já estiver aberto
     val ok = playIndex(startIndex.coerceIn(0, songs.lastIndex), forceLaunch = false)
     
     if (ok) startPolling()
@@ -182,17 +182,19 @@ suspend fun load(
         var viaInput = false
         var ok = false
 
-        // 1. Tenta enviar via /input se o canal já estava aberto ou se não estamos forçando.
-        // Isso impede que a TV feche e abra o canal (o "restart") desnecessariamente.
-        if (channelOpened || !forceLaunch) {
+        // A CHECAGEM SALVADORA: Só manda /input se o canal REALMENTE estiver aberto na TV.
+        // Se a TV estiver no menu inicial, pular para o /launch.
+        val isActive = channelOpened && ecp.isMediaAssistantActive(baseUrl)
+        
+        if (!forceLaunch && isActive) {
             viaInput = true
             ok = ecp.playAudio(baseUrl, request, viaInput = true)
             if (!ok) {
-                Timber.tag(TAG).w("Falha no /input (canal fechado). Tentando /launch...")
+                Timber.tag(TAG).w("Falha no /input, caindo para /launch...")
             }
         }
 
-        // 2. Se falhou o input ou se foi forçado, manda o /launch para abrir o canal.
+        // Se o /input falhou ou se o canal estava fechado, manda o /launch
         if (!ok) {
             viaInput = false
             ok = ecp.playAudio(baseUrl, request, viaInput = false)
