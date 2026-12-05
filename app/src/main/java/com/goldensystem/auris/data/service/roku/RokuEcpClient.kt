@@ -25,7 +25,7 @@ class RokuEcpClient(
     private val http: OkHttpClient = defaultClient()
 ) {
     companion object {
-        const val MEDIA_ASSISTANT_APP_ID = "782875"
+        const val MEDIA_ASSISTANT_APP_ID = "dev"
         const val MEDIA_ASSISTANT_STORE_URL =
             "https://channelstore.roku.com/details/625f8ef7740dff93df7d85fc510303b4/media-assistant"
         private const val TAG = "RokuEcp"
