@@ -221,16 +221,29 @@ suspend fun load(
 
     private suspend fun buildRequest(song: Song, enqueue: Boolean): RokuPlayRequest {
     val revision = "r$revisionNonce"
-    // Adiciona &rokutx=1 para forçar o servidor a transcodificar TUDO para AAC
-    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1"
+    
+    // 1. Descobre o formato real para enfeitar a tela
+    val mime = song.mimeType?.lowercase() ?: ""
+    val path = song.path.lowercase()
+    val origFormat = when {
+        mime.contains("mpeg") || path.endsWith(".mp3") -> "mp3"
+        mime.contains("flac") || path.endsWith(".flac") -> "flac"
+        mime.contains("mp4") || mime.contains("m4a") || path.endsWith(".m4a") -> "m4a"
+        mime.contains("wav") || path.endsWith(".wav") -> "wav"
+        mime.contains("ogg") || path.endsWith(".ogg") -> "ogg"
+        mime.contains("aiff") || path.endsWith(".aiff") -> "aiff"
+        else -> ""
+    }
+    
+    // 2. Cola o formato real no final da URL (o servidor ignora, o Roku lê)
+    val formatParam = if (origFormat.isNotEmpty()) "&origFormat=$origFormat" else ""
+    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1$formatParam"
+    
     val artUrl = CastSessionSecurity.buildArtUrl(serverAddress, song.id, revision, authToken)
     
-    // Força o formato como "aac" para o Roku saber o que está recebendo
-    val forcedFormat = "aac"
-
     return RokuPlayRequest(
         url = songUrl,
-        songFormat = forcedFormat,
+        songFormat = "aac", // Força o Roku a tocar como AAC (por causa da conversão)
         title = song.title,
         artist = song.displayArtist,
         album = song.album.takeIf { it.isNotBlank() },
