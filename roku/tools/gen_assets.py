@@ -221,6 +221,108 @@ def make_default_covers():
     save(radio.convert("RGB"), "ag_cover_radio.png")
 
 
+# ================================================================ TELAS EXTRAS (landing, configurações, sobre)
+def glass_box(name, W, H, R, fill, border, border_w=1.0, top_gloss=0):
+    """Retângulo arredondado de vidro. fill/border = (r,g,b,a)."""
+    outer = np.asarray(rr_mask(W, H, R), np.float32) / 255.0
+    inner = np.asarray(rr_mask(W, H, R, inset=border_w), np.float32) / 255.0
+    edge = np.clip(outer - inner, 0, 1)
+    if isinstance(fill, list):  # gradiente vertical [(r,g,b,a)_topo, (r,g,b,a)_base]
+        g = linear_gradient(W, H, [(0, fill[0]), (1, fill[1])], angle=90)
+        rgb = g[..., :3].astype(np.uint8)
+        a = g[..., 3]
+    else:
+        rgb = np.zeros((H, W, 3), np.uint8)
+        rgb[...] = fill[:3]
+        a = np.full((H, W), fill[3], np.float32)
+    if top_gloss:
+        gl = linear_gradient(W, H, [(0, (255, 255, 255, top_gloss)), (0.3, (255, 255, 255, 0)), (1, (255, 255, 255, 0))], angle=90)[..., 3]
+        a = np.clip(a + gl, 0, 255)
+    body = Image.fromarray(np.dstack([rgb, np.clip(a * outer, 0, 255).astype(np.uint8)]), "RGBA")
+    if isinstance(border, list):
+        bg = linear_gradient(W, H, [(0, border[0]), (1, border[1])], angle=40)
+        brgb = bg[..., :3].astype(np.uint8)
+        ba = bg[..., 3] * edge
+    else:
+        brgb = np.zeros((H, W, 3), np.uint8)
+        brgb[...] = border[:3]
+        ba = border[3] * edge
+    ring = Image.fromarray(np.dstack([brgb, np.clip(ba, 0, 255).astype(np.uint8)]), "RGBA")
+    save(Image.alpha_composite(body, ring), name)
+
+
+def make_ui_boxes():
+    glass_box("ag_panel.png", 760, 580, 40,
+              [(24, 50, 118, 246), (10, 24, 70, 250)],
+              [(255, 255, 255, 150), (120, 170, 255, 70)], 1.6, top_gloss=20)
+    glass_box("ag_row.png", 664, 56, 20, (190, 215, 255, 20), (200, 225, 255, 48), 1.0)
+    glass_box("ag_row_focus.png", 664, 56, 20, (56, 189, 248, 58), (130, 232, 255, 240), 2.0)
+    glass_box("ag_step_row.png", 572, 64, 22, (190, 215, 255, 22), (200, 225, 255, 52), 1.0)
+    glass_box("ag_toast.png", 900, 60, 30,
+              [(30, 62, 140, 242), (14, 34, 92, 246)],
+              [(200, 230, 255, 170), (110, 170, 255, 80)], 1.4)
+
+
+def make_toggles():
+    W, H = 60, 32
+    for on in (False, True):
+        track = Image.new("L", (W * SS, H * SS), 0)
+        ImageDraw.Draw(track).rounded_rectangle((0, 0, W * SS - 1, H * SS - 1), radius=H * SS // 2, fill=255)
+        track = np.asarray(track.resize((W, H), Image.LANCZOS), np.float32) / 255.0
+        if on:
+            g = linear_gradient(W, H, [(0, (110, 230, 255, 255)), (1, (59, 130, 246, 255))], angle=0)
+            img = Image.fromarray(np.dstack([g[..., :3].astype(np.uint8), (track * 255).astype(np.uint8)]), "RGBA")
+        else:
+            rgb = np.zeros((H, W, 3), np.uint8)
+            rgb[...] = (150, 180, 230)
+            img = Image.fromarray(np.dstack([rgb, (track * 85).astype(np.uint8)]), "RGBA")
+            edge = np.clip(track - np.asarray(Image.fromarray((track * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)), np.float32) / 255.0, 0, 1)
+            rgb2 = np.zeros((H, W, 3), np.uint8)
+            rgb2[...] = (210, 230, 255)
+            img = Image.alpha_composite(img, Image.fromarray(np.dstack([rgb2, (edge * 120).astype(np.uint8)]), "RGBA"))
+        kx = W - 4 - 24 if on else 4
+        knob = Image.new("L", (W * SS, H * SS), 0)
+        ImageDraw.Draw(knob).ellipse((kx * SS, 4 * SS, (kx + 24) * SS - 1, 28 * SS - 1), fill=255)
+        knob = np.asarray(knob.resize((W, H), Image.LANCZOS), np.float32)
+        kimg = Image.fromarray(np.dstack([np.full((H, W, 3), 246, np.uint8), knob.astype(np.uint8)]), "RGBA")
+        save(Image.alpha_composite(img, kimg), "ag_toggle_on.png" if on else "ag_toggle_off.png")
+
+
+def make_badge():
+    S = 36
+    m = Image.new("L", (S * SS, S * SS), 0)
+    ImageDraw.Draw(m).ellipse((0, 0, S * SS - 1, S * SS - 1), fill=255)
+    m = np.asarray(m.resize((S, S), Image.LANCZOS), np.float32)
+    g = linear_gradient(S, S, [(0, (126, 234, 255, 255)), (1, (59, 130, 246, 255))], angle=60)
+    save(Image.fromarray(np.dstack([g[..., :3].astype(np.uint8), m.astype(np.uint8)]), "RGBA"), "ag_badge.png")
+
+
+def make_landing_art():
+    S = 360
+    g = linear_gradient(S, S, [(0, (70, 185, 255)), (0.5, (59, 110, 246)), (1, (84, 66, 214))], angle=50)
+    base = Image.fromarray(g[..., :3].astype(np.uint8), "RGB").convert("RGBA")
+    ov = Image.new("RGBA", (S * SS, S * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    cx, cy = S * SS / 2, S * SS / 2
+    for r, a in ((168, 26), (132, 22), (96, 18)):
+        d.ellipse((cx - r * SS, cy - r * SS, cx + r * SS, cy + r * SS), outline=(255, 255, 255, a), width=2 * SS)
+    # TV
+    d.rounded_rectangle((64 * SS, 100 * SS, 296 * SS, 246 * SS), radius=22 * SS, outline=(255, 255, 255, 240), width=10 * SS)
+    d.rounded_rectangle((132 * SS, 262 * SS, 228 * SS, 274 * SS), radius=6 * SS, fill=(255, 255, 255, 240))
+    d.rectangle((168 * SS, 246 * SS, 192 * SS, 264 * SS), fill=(255, 255, 255, 240))
+    # símbolo de cast dentro da TV
+    ox, oy = 100 * SS, 218 * SS
+    d.ellipse((ox - 7 * SS, oy - 7 * SS, ox + 7 * SS, oy + 7 * SS), fill=(255, 255, 255, 245))
+    for r in (26, 48, 70):
+        d.arc((ox - r * SS, oy - r * SS, ox + r * SS, oy + r * SS), 270, 360, fill=(255, 255, 255, 245), width=8 * SS)
+    ov = ov.resize((S, S), Image.LANCZOS)
+    base = Image.alpha_composite(base, ov)
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 84)
+    nd = ImageDraw.Draw(base)
+    nd.text((226, 166), "\u266B", font=font, fill=(255, 255, 255, 240), anchor="mm")
+    save(base.convert("RGB"), "ag_landing_art.png")
+
+
 if __name__ == "__main__":
     make_bg()
     make_card()
@@ -232,3 +334,7 @@ if __name__ == "__main__":
     make_wave("ag_wave_live.png", ROSE, 1.0, glow_alpha=0.5)
     make_thumb()
     make_default_covers()
+    make_ui_boxes()
+    make_toggles()
+    make_badge()
+    make_landing_art()

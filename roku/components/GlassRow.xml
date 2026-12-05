@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!-- Linha de configuração Aurora Glass: título + descrição + interruptor (toggle) ou seta (button). 664x56. -->
+<component name="GlassRow" extends="Group">
+
+    <interface>
+        <field id="title" type="string" onChange="onTitle" />
+        <field id="description" type="string" onChange="onDescription" />
+        <!-- "toggle" (liga/desliga) ou "button" (abre outra tela) -->
+        <field id="kind" type="string" value="toggle" onChange="onKind" />
+        <field id="checked" type="boolean" value="false" onChange="onChecked" />
+        <field id="focused" type="boolean" value="false" onChange="onFocused" />
+    </interface>
+
+    <script type="text/brightscript" uri="pkg:/components/GlassRow.brs" />
+
+    <children>
+        <Poster id="bg" uri="pkg:/images/ag_row.png" width="664" height="56" translation="[0, 0]" />
+
+        <Label id="lblTitle" translation="[24, 4]" width="500" height="28" vertAlign="center" color="0xF5FAFFFF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="22" />
+        </Label>
+
+        <Label id="lblDesc" translation="[24, 30]" width="520" height="22" vertAlign="center" color="0x8FB4E8FF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="15" />
+        </Label>
+
+        <Poster id="toggle" uri="pkg:/images/ag_toggle_off.png" width="60" height="32" translation="[580, 12]" />
+
+        <Label id="chevron" translation="[610, 4]" width="30" height="48" vertAlign="center" horizAlign="center" text=">" color="0xBFE6FFFF" visible="false">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size="28" />
+        </Label>
+    </children>
+
+</component>

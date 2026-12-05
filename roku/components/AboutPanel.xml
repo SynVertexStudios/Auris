@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!-- Sobre / licenças Aurora Glass (substitui o antigo diálogo "about"). Cima/baixo rola, Voltar fecha. -->
+<component name="AboutPanel" extends="Group">
+
+    <interface>
+        <field id="closed" type="boolean" alwaysNotify="true" />
+        <function name="open" />
+    </interface>
+
+    <script type="text/brightscript" uri="pkg:/components/AboutPanel.brs" />
+
+    <children>
+        <Rectangle id="dim" translation="[0, 0]" width="1280" height="720" color="0x050B24D0" />
+
+        <Poster id="panel" uri="pkg:/images/ag_panel.png" width="760" height="580" translation="[260, 70]" />
+
+        <Label id="title" translation="[308, 100]" width="664" height="46" vertAlign="center" text="About" color="0xF5FAFFFF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size="36" />
+        </Label>
+
+        <Label id="appInfo" translation="[308, 148]" width="664" height="28" vertAlign="center" color="0xA8D2FFFF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="19" />
+        </Label>
+
+        <ScrollableText
+            id="body"
+            translation="[308, 196]"
+            width="664"
+            height="384"
+            color="0xDCEBFFFF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="18" />
+        </ScrollableText>
+
+        <Label id="hint" translation="[308, 598]" width="664" height="30" vertAlign="center" horizAlign="center" text="Up/Down to scroll  -  Back to close" color="0x7FA6D6FF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="16" />
+        </Label>
+    </children>
+
+</component>

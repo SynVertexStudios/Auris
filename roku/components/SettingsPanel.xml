@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!-- Configurações Aurora Glass (substitui o antigo diálogo "settings"). Cima/baixo navega, OK liga/desliga, Voltar fecha. -->
+<component name="SettingsPanel" extends="Group">
+
+    <interface>
+        <!-- { key: "artBg", value: true } a cada alteração (aplicada na hora pela cena) -->
+        <field id="changed" type="assocarray" alwaysNotify="true" />
+        <!-- clique numa linha do tipo "button": "about" -->
+        <field id="action" type="string" alwaysNotify="true" />
+        <field id="closed" type="boolean" alwaysNotify="true" />
+        <function name="open" />
+    </interface>
+
+    <script type="text/brightscript" uri="pkg:/components/SettingsPanel.brs" />
+
+    <children>
+        <Rectangle id="dim" translation="[0, 0]" width="1280" height="720" color="0x050B24D0" />
+
+        <Poster id="panel" uri="pkg:/images/ag_panel.png" width="760" height="580" translation="[260, 70]" />
+
+        <Label id="title" translation="[308, 100]" width="664" height="46" vertAlign="center" text="Settings" color="0xF5FAFFFF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size="36" />
+        </Label>
+
+        <Label id="subtitle" translation="[308, 148]" width="664" height="28" vertAlign="center" text="Changes apply right away." color="0xA8D2FFFF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="19" />
+        </Label>
+
+        <GlassRow id="row0" translation="[308, 196]" />
+        <GlassRow id="row1" translation="[308, 260]" />
+        <GlassRow id="row2" translation="[308, 324]" />
+        <GlassRow id="row3" translation="[308, 388]" />
+        <GlassRow id="row4" translation="[308, 452]" />
+        <GlassRow id="row5" translation="[308, 516]" />
+
+        <Label id="hint" translation="[308, 598]" width="664" height="30" vertAlign="center" horizAlign="center" text="OK to change  -  Back to close" color="0x7FA6D6FF">
+            <Font role="font" uri="pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size="16" />
+        </Label>
+    </children>
+
+</component>

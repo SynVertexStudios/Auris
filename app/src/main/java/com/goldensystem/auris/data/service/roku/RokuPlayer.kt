@@ -224,7 +224,7 @@ suspend fun load(
     private suspend fun buildRequest(song: Song, enqueue: Boolean): RokuPlayRequest {
     val revision = "r$revisionNonce"
     
-    // 1. Descobre o formato real para enfeitar a tela
+    // Descobre o formato real baseado no arquivo original
     val mime = song.mimeType?.lowercase() ?: ""
     val path = song.path.lowercase()
     val origFormat = when {
@@ -234,18 +234,17 @@ suspend fun load(
         mime.contains("wav") || path.endsWith(".wav") -> "wav"
         mime.contains("ogg") || path.endsWith(".ogg") -> "ogg"
         mime.contains("aiff") || path.endsWith(".aiff") -> "aiff"
-        else -> ""
+        else -> null
     }
-    
-    // 2. Cola o formato real no final da URL (o servidor ignora, o Roku lê)
-    val formatParam = if (origFormat.isNotEmpty()) "&origFormat=$origFormat" else ""
-    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1$formatParam"
-    
+
+    // A URL da música vai limpa, o formato real vai separado no request
+    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1"
     val artUrl = CastSessionSecurity.buildArtUrl(serverAddress, song.id, revision, authToken)
     
     return RokuPlayRequest(
         url = songUrl,
-        songFormat = "aac", // Força o Roku a tocar como AAC (por causa da conversão)
+        songFormat = "aac", // O Roku toca AAC por baixo dos panos
+        originalFormat = origFormat, // Mas a pílula mostra MP3, M4A, etc.
         title = song.title,
         artist = song.displayArtist,
         album = song.album.takeIf { it.isNotBlank() },

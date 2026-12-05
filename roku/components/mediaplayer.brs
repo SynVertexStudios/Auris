@@ -22,6 +22,14 @@ sub init()
 
     m.landingpage = m.top.findNode("LandingPage")
 
+    ' --- Aurora Glass: painéis e estado salvo
+    m.settingsPanel = m.top.findNode("settingsPanel")
+    m.aboutPanel = m.top.findNode("aboutPanel")
+    m.currentArt = ""
+    m.currentAlbum = ""
+    m.currentFormat = ""
+    m.sourcelogo.visible = false
+
     ' --- Aurora Glass: barra ondulada
     m.waveInactiveClip = m.top.findNode("WaveInactiveClip")
     m.waveActiveClip = m.top.findNode("WaveActiveClip")
@@ -51,8 +59,12 @@ sub init()
     m.InputTask.observefield("inputData","handleInputEvent")
     m.InputTask.control="RUN"
 
-    m.settingsDialog=createObject("roSgNode","settings")
-    m.aboutDialog=createObject("roSgNode","about")
+    m.settingsPanel.observeField("changed", "onSettingChanged")
+    m.settingsPanel.observeField("action", "onSettingsAction")
+    m.settingsPanel.observeField("closed", "onPanelClosed")
+    m.aboutPanel.observeField("closed", "onAboutClosed")
+
+    SetupLanding()
 
     m.video.observeField("state", "controlvideoplay")
     m.video.observeField("position", "trackvideoprogress")
@@ -106,8 +118,8 @@ Function handleDeepLink(deeplink as object)
             m.debugtext.text = tr("Media URL Error: There was no media URL provided")
             m.debuglabel.visible = true
         elseif deeplink.u = Invalid
-            ' This is what shows the Landing Page
-            m.debuglabel.visible = true
+            ' This is what shows the Landing Page (agora ela já explica tudo; sem barra de aviso)
+            m.debuglabel.visible = false
         elseif deeplink.t <> Invalid and deeplink.u <> Invalid
             m.debugtext.text = tr("Media Type Error: The Media Type provided is unknown")
             m.debuglabel.visible = true
@@ -115,7 +127,11 @@ Function handleDeepLink(deeplink as object)
             m.debugtext.text = tr("Deeplink Error: The request didn't contain valid data")
             m.debuglabel.visible = true
         end if
-        m.debuglabel.setFocus(true)
+        if (deeplink.u = Invalid and deeplink.a = "" and deeplink.t <> "m")
+            m.top.setFocus(true)
+        else
+            m.debuglabel.setFocus(true)
+        end if
     end if
 end Function
 
@@ -154,12 +170,12 @@ sub seekToSeconds(target)
     if target = Invalid then return
     state = m.video.state
     if (state = "playing" or state = "paused" or state = "buffering")
-        duration = m.video.duration
-        if (duration <> Invalid and duration > 0 and target > duration) then target = duration
+        duration = TrueDuration()
+        if (duration > 0 and target > duration) then target = duration
         m.seek = target
         m.video.seek = target
         m.videotime.text = ConvertSec(target)
-        if (duration <> Invalid and duration > 0) then SetProgress(target / duration)
+        if (duration > 0) then SetProgress(target / duration)
     end if
 end sub
 
@@ -256,6 +272,7 @@ end sub
 
 ' Brilho ambiente: capa reduzida (loadWidth/loadHeight no XML) esticada atrás do card
 sub SetBg(uri As String)
+    m.currentArt = uri
     if (GetSettings("artBg", true) = True and uri <> "")
         m.bg.visible = true
         m.bg.uri = uri
@@ -265,6 +282,7 @@ sub SetBg(uri As String)
 end sub
 
 sub SetAlbumName(albumName As String)
+    m.currentAlbum = albumName
     if (GetSettings("albumName", true) = True and albumName <> "")
         m.albumname.callFunc("setText", albumName)
     else
@@ -275,7 +293,9 @@ end sub
 
 ' Etiqueta de formato no centro, entre os tempos (como o Auris faz)
 sub SetFormatPill(fmt as String)
+    m.currentFormat = fmt
     label = FormatLabel(fmt)
+    if (GetSettings("formatBadge", true) = False) then label = ""
     w = m.formatpill.callFunc("setText", label)
     if (w > 0)
         m.formatpill.translation = [Int(640 - (w / 2)), 576]
@@ -367,6 +387,7 @@ sub SetBarLive(isLive as Boolean)
 end sub
 
 sub SetWave(running as Boolean)
+    if (running and GetSettings("waveAnim", true) = False) then running = false
     if (running)
         if (m.waveAnim.state = "paused")
             m.waveAnim.control = "resume"
@@ -491,6 +512,11 @@ Function GetSettings(key As String, default) As Dynamic
             return value
         end if
      end if
+     ' padrões podem vir como texto ("true"/"false"); sempre devolvemos Boolean nesses casos
+     if (type(default) = "String" or type(default) = "roString")
+        if (default = "true") then return true
+        if (default = "false") then return false
+     end if
      return default
 End Function
 
@@ -571,13 +597,13 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                     m.seek = m.video.position
                     m.video.control = "pause"
                 endif
-                if(m.seek + 10 < m.video.duration)
+                if(m.seek + 10 < TrueDuration())
                     m.seek = m.seek + 10
                 else
-                    m.seek = m.video.duration
+                    m.seek = TrueDuration()
                 endif
                 m.videotime.text = ConvertSec(m.seek)
-                if (m.video.duration > 0) then SetProgress(m.seek / m.video.duration)
+                if (TrueDuration() > 0) then SetProgress(m.seek / TrueDuration())
                 m.video.seek = m.seek
             endif
             if key = "rewind" and m.noSeeking = false
@@ -593,14 +619,14 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                     m.seek = 0
                 endif
                 m.videotime.text = ConvertSec(m.seek)
-                if (m.video.duration > 0) then SetProgress(m.seek / m.video.duration)
+                if (TrueDuration() > 0) then SetProgress(m.seek / TrueDuration())
                 m.video.seek = m.seek
             endif
             if key = "OK"
-                m.top.dialog = m.settingsDialog
+                openSettings()
             end if
         elseif (m.landingpage.visible = true and key = "OK")
-            m.top.dialog = m.aboutDialog
+            openSettings()
         else
             if key = "back"
                 if (m.video.state = "playing")
@@ -615,3 +641,121 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 
     return false
 end function
+
+' ================================================================ Aurora Glass: tela inicial, painéis, utilidades
+
+' Duração "verdadeira": a que o celular mandou (o Roku erra em streams AAC) ou, na falta dela, a do player.
+function TrueDuration() as Dynamic
+    if (m.parsedDeeplink <> Invalid and m.parsedDeeplink.duration <> Invalid and m.parsedDeeplink.duration > 0)
+        return m.parsedDeeplink.duration
+    end if
+    d = m.video.duration
+    if (d = Invalid) then return 0
+    return d
+end function
+
+sub SetupLanding()
+    ' Nome do app do celular citado no passo 1. Troque se quiser.
+    m.phoneApp = "Auris"
+
+    m.landingLogo = m.top.findNode("LandingLogo")
+    m.landingLogo.observeField("loadStatus", "onLandingLogoLoaded")
+
+    m.top.findNode("LandingTitle").text = tr("Ready to play")
+    m.top.findNode("LandingSub").text = tr("Your phone and this TV need to be on the same Wi-Fi network.")
+    m.top.findNode("Step1Text").text = Substitute(tr("Open ^0 on your phone"), m.phoneApp)
+    m.top.findNode("Step2Text").text = tr("Tap the cast button and choose this TV")
+    m.top.findNode("Step3Text").text = tr("Pick a song and enjoy")
+    m.top.findNode("LandingHint").text = tr("Settings")
+    m.top.findNode("LandingDevice").text = DeviceLine()
+
+    pill = m.top.findNode("LandingPill")
+    pill.accent = true
+    w = pill.callFunc("setText", tr("Waiting for connection"))
+    pill.translation = [Int(972 - (w / 2)), 506]
+end sub
+
+' Ajusta o logo ao espaço (320x56) sem distorcer
+sub onLandingLogoLoaded()
+    if (m.landingLogo.loadStatus = "ready")
+        bw = m.landingLogo.bitmapWidth
+        bh = m.landingLogo.bitmapHeight
+        if (bw > 0 and bh > 0)
+            sc = 320 / bw
+            if ((56 / bh) < sc) then sc = 56 / bh
+            m.landingLogo.width = Int(bw * sc)
+            m.landingLogo.height = Int(bh * sc)
+        end if
+    end if
+end sub
+
+' "Esta TV: Sala - 192.168.0.20" (o nome é o mesmo que o app mostra na lista)
+function DeviceLine() as String
+    name = ""
+    ip = ""
+    try
+        di = CreateObject("roDeviceInfo")
+        name = di.GetFriendlyName()
+        addrs = di.GetIPAddrs()
+        for each k in addrs
+            if (ip = "") then ip = addrs[k]
+        end for
+    catch e
+        print("DeviceLine failed")
+    end try
+    if (name = Invalid) then name = ""
+    if (name = "" and ip = "") then return ""
+    if (ip = "") then return Substitute(tr("This TV: ^0"), name)
+    if (name = "") then return Substitute(tr("This TV: ^0"), ip)
+    return Substitute(tr("This TV: ^0 - ^1"), name, ip)
+end function
+
+sub openSettings()
+    m.settingsPanel.callFunc("open")
+end sub
+
+' Aplica na hora o que foi mexido nas configurações
+sub onSettingChanged(msg)
+    d = msg.getData()
+    if (d = Invalid) then return
+    k = d.key
+    if (k = "artBg") then SetBg(m.currentArt)
+    if (k = "albumName") then SetAlbumName(m.currentAlbum)
+    if (k = "formatBadge") then SetFormatPill(m.currentFormat)
+    if (k = "waveAnim")
+        if (GetSettings("waveAnim", true) = False)
+            SetWave(false)
+        else if (m.video.state = "playing")
+            SetWave(true)
+        end if
+    end if
+    if (k = "screenSaver" and m.overrideControls = true and m.video.state = "playing")
+        m.video.disableScreenSaver = not (GetSettings("screenSaver", false) = True)
+    end if
+end sub
+
+sub onSettingsAction(msg)
+    if (msg.getData() = "about")
+        m.settingsPanel.visible = false
+        m.aboutPanel.callFunc("open")
+    end if
+end sub
+
+sub onAboutClosed()
+    ' o "Sobre" abre a partir das configurações: volta para elas
+    m.settingsPanel.callFunc("open")
+end sub
+
+sub onPanelClosed()
+    restoreFocus()
+end sub
+
+sub restoreFocus()
+    if (m.overrideControls = true or m.video.visible = true)
+        m.video.setFocus(true)
+    elseif (m.landingpage.visible = true)
+        m.top.setFocus(true)
+    else
+        m.debuglabel.setFocus(true)
+    end if
+end sub

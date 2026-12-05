@@ -16,99 +16,125 @@
 
                 <Poster
                     id="ArtBg"
-                    uri="pkg:/images/art_background.png"
+                    uri="pkg:/images/ag_bg.jpg"
                     width="1280"
                     height="720"
                     translation="[0, 0]" />
 
-                <Rectangle 
-                id = "QRRectangle" 
-                translation = "[ 860, 225 ]"
-                width = "270" 
-                height = "270" 
-                color = "0x101010FF" >
+                <Poster
+                    id="LandingCard"
+                    uri="pkg:/images/ag_card.png"
+                    width="1120"
+                    height="580"
+                    translation="[80, 72]" />
 
-                    <Poster
-                    id="QRCode"
-                    uri="pkg:/images/setup_qr.png"
-                    width="250"
-                    height="250"
-                    translation="[10, 10]" />
-
-                </Rectangle>
+                <!-- Logo do canal (images/logo.png). O tamanho é ajustado no BrightScript para manter a proporção -->
+                <Poster
+                    id="LandingLogo"
+                    uri="pkg:/images/logo.png"
+                    loadDisplayMode="scaleToFit"
+                    width="320"
+                    height="56"
+                    translation="[128, 112]" />
 
                 <Label
-                    id = "QRLearn" 
-                    translation = "[ 860, 195 ]" 
-                    width = "270" 
-                    height = "36"
-                    horizalign = "center" 
-                    vertalign = "top" 
-                    wrap = "true"
-                    text= "Scan to learn more">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "20" />
+                    id = "LandingTitle"
+                    translation = "[128, 196]"
+                    width = "572"
+                    height = "52"
+                    vertAlign = "center"
+                    color = "0xF5FAFFFF"
+                    text = "Ready to play">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "40" />
                 </Label>
 
-                <Label 
-                    id = "QRLink" 
-                    translation = "[ 860, 500 ]" 
-                    width = "270" 
-                    height = "36"
-                    horizalign = "center" 
-                    vertalign = "top" 
+                <Label
+                    id = "LandingSub"
+                    translation = "[128, 258]"
+                    width = "572"
+                    height = "56"
                     wrap = "true"
-                    text= "Or go to medievalapple.net/ma-setup">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "15" />
+                    lineSpacing = "2"
+                    color = "0xA8D2FFFF"
+                    text = "Your phone and this TV need to be on the same Wi-Fi network.">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "21" />
                 </Label>
 
-                <Label 
-                    id = "LandingTitle" 
-                    translation = "[ 150, 225 ]" 
-                    width = "500" 
-                    height = "50"
-                    horizalign = "left" 
-                    vertalign = "top" 
-                    wrap = "true"
-                    text= "Welcome to Media Assistant!">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "30" />
+                <!-- Passo 1 -->
+                <Poster id="Step1Bg" uri="pkg:/images/ag_step_row.png" width="572" height="64" translation="[128, 328]" />
+                <Poster id="Step1Badge" uri="pkg:/images/ag_badge.png" width="36" height="36" translation="[142, 342]" />
+                <Label id="Step1Num" translation="[142, 342]" width="36" height="36" horizAlign="center" vertAlign="center" text="1" color="0x05102AFF">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "20" />
+                </Label>
+                <Label id="Step1Text" translation="[194, 328]" width="490" height="64" vertAlign="center" color="0xEAF4FFFF" text="Open the app on your phone">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "21" />
                 </Label>
 
-                <Rectangle 
-                    id = "TitleBar"
-                    translation = "[ 150, 280 ]" 
-                    width = "425" 
-                    height = "3"
-                    color = "0xFFFFFFFF" />
+                <!-- Passo 2 -->
+                <Poster id="Step2Bg" uri="pkg:/images/ag_step_row.png" width="572" height="64" translation="[128, 404]" />
+                <Poster id="Step2Badge" uri="pkg:/images/ag_badge.png" width="36" height="36" translation="[142, 418]" />
+                <Label id="Step2Num" translation="[142, 418]" width="36" height="36" horizAlign="center" vertAlign="center" text="2" color="0x05102AFF">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "20" />
+                </Label>
+                <Label id="Step2Text" translation="[194, 404]" width="490" height="64" vertAlign="center" color="0xEAF4FFFF" text="Tap the cast button and choose this TV">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "21" />
+                </Label>
 
-                <Label 
-                    id = "LandingDisc" 
-                    translation = "[ 150, 295 ]"
-                    width = "400" 
-                    height = "300"
-                    horizalign = "left" 
-                    vertalign = "top" 
-                    wrap = "true"
-                    text= "To learn how to setup supported apps or how to use the developer API, please scan the code.">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "25" />
+                <!-- Passo 3 -->
+                <Poster id="Step3Bg" uri="pkg:/images/ag_step_row.png" width="572" height="64" translation="[128, 480]" />
+                <Poster id="Step3Badge" uri="pkg:/images/ag_badge.png" width="36" height="36" translation="[142, 494]" />
+                <Label id="Step3Num" translation="[142, 494]" width="36" height="36" horizAlign="center" vertAlign="center" text="3" color="0x05102AFF">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "20" />
+                </Label>
+                <Label id="Step3Text" translation="[194, 480]" width="490" height="64" vertAlign="center" color="0xEAF4FFFF" text="Pick a song and enjoy">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "21" />
+                </Label>
+
+                <!-- Arte à direita, com a mesma moldura da capa -->
+                <Poster
+                    id="LandingArt"
+                    uri="pkg:/images/ag_landing_art.png"
+                    width="360"
+                    height="360"
+                    translation="[792, 120]" />
+
+                <Poster
+                    id="LandingFrame"
+                    uri="pkg:/images/ag_cover_frame.png"
+                    width="432"
+                    height="432"
+                    translation="[756, 84]" />
+
+                <GlassPill id="LandingPill" translation="[860, 506]" />
+
+                <!-- Rodapé: nome/IP desta TV e dica do botão OK -->
+                <Label
+                    id = "LandingDevice"
+                    translation = "[128, 584]"
+                    width = "760"
+                    height = "32"
+                    vertAlign = "center"
+                    color = "0x8FB4E8FF"
+                    text = "">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "18" />
                 </Label>
 
                 <Poster
                     id="Ok"
                     uri="pkg:/images/ok.png"
-                    width="40"
-                    height="40"
-                    translation = "[ 1115, 643 ]"  />
-                
-                <Label 
-                    id = "About" 
-                    translation = "[ 1160, 643 ]" 
-                    width = "105" 
-                    height = "40"
-                    horizalign = "left" 
-                    vertalign = "center" 
-                    wrap = "true"
-                    text= "| About">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "20" />
+                    width="32"
+                    height="32"
+                    translation="[940, 584]" />
+
+                <Label
+                    id = "LandingHint"
+                    translation = "[980, 584]"
+                    width = "172"
+                    height = "32"
+                    vertAlign = "center"
+                    color = "0xBFE6FFFF"
+                    text = "Settings">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "18" />
                 </Label>
 
             </Group>
@@ -308,26 +334,36 @@
             id = "videoPlayer" 
             visible = "false" />
 
-            <Rectangle 
-                id = "infoRectangle" 
-                translation = "[ 175, 625 ]" 
-                width = "900" 
-                height = "76" 
-                color = "0x101010FF"
-                visible = "false"  >
+            <!-- Avisos/erros: faixa de vidro no topo (acima do card) -->
+            <Group
+                id = "infoRectangle"
+                translation = "[ 190, 6 ]"
+                visible = "false" >
 
-            <ScrollingLabel 
-                id = "infoLabel" 
-                translation = "[ 20, 20 ]" 
-                maxWidth = "865" 
-                height = "36"
-                horizalign = "center" 
-                vertAlign = "center"
-                text = "Launch media using a Deeplink request, or with a supported app.">
-                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "29" />
-            </ScrollingLabel>
+                <Poster
+                    id = "InfoBg"
+                    uri = "pkg:/images/ag_toast.png"
+                    width = "900"
+                    height = "60"
+                    translation = "[ 0, 0 ]" />
 
-            </Rectangle>
+                <ScrollingLabel
+                    id = "infoLabel"
+                    translation = "[ 30, 12 ]"
+                    maxWidth = "840"
+                    height = "36"
+                    horizAlign = "center"
+                    vertAlign = "center"
+                    color = "0xF5FAFFFF"
+                    text = "Launch media using a Deeplink request, or with a supported app.">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "22" />
+                </ScrollingLabel>
+
+            </Group>
+
+            <!-- Telas por cima de tudo -->
+            <SettingsPanel id="settingsPanel" visible="false" />
+            <AboutPanel id="aboutPanel" visible="false" />
 
         </children>
 

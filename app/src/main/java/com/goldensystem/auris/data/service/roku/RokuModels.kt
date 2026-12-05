@@ -56,11 +56,11 @@ data class RokuDeviceInfo(
 data class RokuPlayRequest(
     val url: String,
     val songFormat: String?,
+    val originalFormat: String?, // NOVO AQUI
     val title: String?,
     val artist: String?,
     val album: String?,
     val albumArtUrl: String?,
-    /** Duração em segundos só para a UI do canal. Null = não enviar. */
     val durationSec: Long?,
     val enqueue: Boolean
 )

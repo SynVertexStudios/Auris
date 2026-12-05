@@ -67,21 +67,22 @@ class RokuEcpClient(
         post("$baseUrl/keypress/$key".toHttpUrl())
 
     suspend fun playAudio(baseUrl: String, request: RokuPlayRequest, viaInput: Boolean): Boolean {
-        val root = if (viaInput) "$baseUrl/input" else "$baseUrl/launch/$MEDIA_ASSISTANT_APP_ID"
-        val url = root.toHttpUrl().newBuilder().apply {
-            addQueryParameter("u", request.url)
-            addQueryParameter("t", "a")
-            request.songFormat?.let { addQueryParameter("songFormat", it) }
-            request.title?.takeIf { it.isNotBlank() }?.let { addQueryParameter("songName", it) }
-            request.artist?.takeIf { it.isNotBlank() }?.let { addQueryParameter("artistName", it) }
-            request.album?.takeIf { it.isNotBlank() }?.let { addQueryParameter("albumName", it) }
-            request.albumArtUrl?.let { addQueryParameter("albumArt", it) }
-            request.durationSec?.takeIf { it > 0 }?.let { addQueryParameter("duration", it.toString()) }
-            if (request.enqueue) addQueryParameter("enqueue", "true")
-        }.build()
-        Timber.tag(TAG).d("POST %s", redact(url.toString()))
-        return post(url)
-    }
+    val root = if (viaInput) "$baseUrl/input" else "$baseUrl/launch/$MEDIA_ASSISTANT_APP_ID"
+    val url = root.toHttpUrl().newBuilder().apply {
+        addQueryParameter("u", request.url)
+        addQueryParameter("t", "a")
+        request.songFormat?.let { addQueryParameter("songFormat", it) }
+        request.originalFormat?.let { addQueryParameter("origFormat", it) } // NOVO AQUI
+        request.title?.takeIf { it.isNotBlank() }?.let { addQueryParameter("songName", it) }
+        request.artist?.takeIf { it.isNotBlank() }?.let { addQueryParameter("artistName", it) }
+        request.album?.takeIf { it.isNotBlank() }?.let { addQueryParameter("albumName", it) }
+        request.albumArtUrl?.let { addQueryParameter("albumArt", it) }
+        request.durationSec?.takeIf { it > 0 }?.let { addQueryParameter("duration", it.toString()) }
+        if (request.enqueue) addQueryParameter("enqueue", "true")
+    }.build()
+    Timber.tag(TAG).d("POST %s", redact(url.toString()))
+    return post(url)
+}
 
     /** HEAD na nossa própria URL de música para descobrir o Content-Type real servido. */
     suspend fun headContentType(url: String): String? = withContext(Dispatchers.IO) {
