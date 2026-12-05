@@ -406,10 +406,23 @@ class MediaFileHttpServerService : Service() {
                                     return@get
                                 }
 
-                                try {
-                                    val uri = song.contentUriString.toUri()
-                                    val codecInfo = detectAudioCodecViaExtractor(song, uri)
-                                    val isAlac = codecInfo?.codecMime == "audio/alac"
+                               try {
+    val uri = song.contentUriString.toUri()
+    val codecInfo = detectAudioCodecViaExtractor(song, uri)
+    
+    // NOVO: Força a transcodificação se vier da Roku
+    val forceRokuTranscode = call.request.queryParameters["rokutx"] == "1"
+    
+    if (forceRokuTranscode && codecInfo != null) {
+        Timber.tag("PX_CAST_HTTP").i("GET /song Roku Force Transcode songId=${song.id} original=${codecInfo.codecMime}")
+        call.respondTranscodedWithCache(
+            song = song, codecInfo = codecInfo, uri = uri,
+            rangeHeader = call.request.headers[HttpHeaders.Range]
+        )
+        return@get
+    }
+
+    val isAlac = codecInfo?.codecMime == "audio/alac"
                                     // Only transcode if ALAC AND a working decoder is available.
                                     // On devices where c2.qti.alac.sw.decoder reports
                                     // "Unsupported mediaType audio/alac" in AudioCapabilities,
@@ -585,9 +598,25 @@ class MediaFileHttpServerService : Service() {
                                 }
 
                                 try {
-                                    val uri = song.contentUriString.toUri()
-                                    val codecInfo = detectAudioCodecViaExtractor(song, uri)
-                                    val isAlac = codecInfo?.codecMime == "audio/alac"
+    val uri = song.contentUriString.toUri()
+    val codecInfo = detectAudioCodecViaExtractor(song, uri)
+    
+    // NOVO: Força a transcodificação se vier da Roku
+    val forceRokuTranscode = call.request.queryParameters["rokutx"] == "1"
+    
+    if (forceRokuTranscode && codecInfo != null) {
+        call.response.header(HttpHeaders.ContentType, "audio/aac")
+        val entry = transcodeCache[song.id]
+        if (entry != null && entry.done && entry.tempFile.exists()) {
+            val tempSize = entry.tempFile.length()
+            call.response.header(HttpHeaders.AcceptRanges, "bytes")
+            call.response.header(HttpHeaders.ContentLength, tempSize.toString())
+        }
+        call.respond(HttpStatusCode.OK)
+        return@head
+    }
+
+    val isAlac = codecInfo?.codecMime == "audio/alac"
                                     val canTranscode = isAlac && isAlacTranscodeSupported(checkNotNull(codecInfo))
 
                                     if (canTranscode) {

@@ -195,25 +195,25 @@ class RokuPlayer(
     }
 
     private suspend fun buildRequest(song: Song, enqueue: Boolean): RokuPlayRequest {
-        val revision = "r$revisionNonce"
-        // pt=1: pede ao servidor para NÃO transcodificar FLAC (a Roku toca FLAC nativo).
-        // Veja o patch opcional em INTEGRACAO_ROKU.md. Sem o patch o parâmetro é ignorado.
-        val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&pt=1"
-        val artUrl = CastSessionSecurity.buildArtUrl(serverAddress, song.id, revision, authToken)
-        if (!formatCache.containsKey(song.id)) {
-            formatCache[song.id] = ecp.headContentType(songUrl).toSongFormat()
-        }
-        return RokuPlayRequest(
-            url = songUrl,
-            songFormat = formatCache[song.id],
-            title = song.title,
-            artist = song.displayArtist,
-            album = song.album.takeIf { it.isNotBlank() },
-            albumArtUrl = artUrl,
-            durationSec = (song.duration / 1000L).takeIf { it > 0 },
-            enqueue = enqueue
-        )
-    }
+    val revision = "r$revisionNonce"
+    // Adiciona &rokutx=1 para forçar o servidor a transcodificar TUDO para AAC
+    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1"
+    val artUrl = CastSessionSecurity.buildArtUrl(serverAddress, song.id, revision, authToken)
+    
+    // Força o formato como "aac" para o Roku saber o que está recebendo
+    val forcedFormat = "aac"
+
+    return RokuPlayRequest(
+        url = songUrl,
+        songFormat = forcedFormat,
+        title = song.title,
+        artist = song.displayArtist,
+        album = song.album.takeIf { it.isNotBlank() },
+        albumArtUrl = artUrl,
+        durationSec = (song.duration / 1000L).takeIf { it > 0 },
+        enqueue = enqueue
+    )
+}
 
     private fun String?.toSongFormat(): String? = when (this?.substringBefore(';')?.trim()?.lowercase()) {
         "audio/mpeg", "audio/mp3" -> "mp3"

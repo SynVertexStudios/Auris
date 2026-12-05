@@ -39,6 +39,8 @@ function ListenInput()
                     enqueue: strToBool(inputData.enqueue)
                     holdQueue: strToBool(inputData.holdQueue)
                     isLive: strToBool(inputData.isLive)
+                    start: strToInt(inputData.start)
+                    p: strToInt(inputData.p)
                 }
             end if
 

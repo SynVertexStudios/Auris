@@ -47,6 +47,8 @@ Function getDeepLinks(args) as Object
             enqueue: strToBool(args.enqueue)
             holdQueue: strToBool(args.holdQueue)
             isLive: strToBool(args.isLive)
+            start: strToInt(args.start)
+            p: strToInt(args.p)
         }
     end if
 

@@ -6,10 +6,10 @@ sub init()
     m.debugtext = m.top.findNode("infoLabel")
     m.videotime = m.top.findNode("CurTime")
     m.videototal = m.top.findNode("TotalTime")
-    m.videoprogress = m.top.findNode("ProgressBar")
     m.albumfade = m.top.findNode("AlbumFade")
     m.albumstate = m.top.findNode("state")
     m.audioui = m.top.findNode("AudioUI")
+    m.sourcelogo = m.top.findNode("SourceLogo")
 
     m.bg = m.top.findNode("Bg")
 
@@ -17,8 +17,35 @@ sub init()
     m.songname = m.top.findNode("SongName")
     m.artistname = m.top.findNode("ArtistName")
     m.albumart = m.top.findNode("AlbumArt")
+    m.statepill = m.top.findNode("StatePill")
+    m.formatpill = m.top.findNode("FormatPill")
 
     m.landingpage = m.top.findNode("LandingPage")
+
+    ' --- Aurora Glass: barra ondulada
+    m.waveInactiveClip = m.top.findNode("WaveInactiveClip")
+    m.waveActiveClip = m.top.findNode("WaveActiveClip")
+    m.waveLiveClip = m.top.findNode("WaveLiveClip")
+    m.thumb = m.top.findNode("Thumb")
+    m.waveAnim = m.top.findNode("WaveAnim")
+
+    m.barX = 128
+    m.barY = 530
+    m.barWidth = 1024
+    m.barHeight = 36
+    m.progressWidth = 0
+    m.isLiveMode = false
+    m.statusKind = ""
+
+    m.defaultCover = "pkg:/images/ag_cover_default.png"
+    m.radioCover = "pkg:/images/ag_cover_radio.png"
+
+    ' Recortes fixos (clippingRect em coordenadas da cena: os grupos ficam em [0,0])
+    barRect = { x: m.barX, y: m.barY, width: m.barWidth, height: m.barHeight }
+    m.waveInactiveClip.clippingRect = barRect
+    m.waveLiveClip.clippingRect = barRect
+    SetProgress(0)
+    Relayout()
 
     m.InputTask=createObject("roSgNode","inputTask")
     m.InputTask.observefield("inputData","handleInputEvent")
@@ -59,6 +86,7 @@ Function handleDeepLink(deeplink as object)
     elseif deeplink.t = "a" and deeplink.u <> Invalid and deeplink.u <> ""
         m.debuglabel.visible = false
         m.landingpage.visible = false
+        m.sourcelogo.visible = false
         m.audioui.visible = true
         m.parsedDeeplink = deeplink
         playaudio()
@@ -112,10 +140,26 @@ sub handleInputEvent(msg)
                         m.video.control = "stop"
                         handleDeepLink(m.queuedDeeplink)
                 end if
+            elseif (deeplink.a = "seek")
+                ' NOVO: /input?a=seek&p=<segundos>  (seek absoluto, sem precisar reenviar a música)
+                seekToSeconds(deeplink.p)
             elseif (deeplink.u <> Invalid and deeplink.u <> "")
                 handleDeepLink(deeplink)
             end if
         end if
+    end if
+end sub
+
+sub seekToSeconds(target)
+    if target = Invalid then return
+    state = m.video.state
+    if (state = "playing" or state = "paused" or state = "buffering")
+        duration = m.video.duration
+        if (duration <> Invalid and duration > 0 and target > duration) then target = duration
+        m.seek = target
+        m.video.seek = target
+        m.videotime.text = ConvertSec(target)
+        if (duration <> Invalid and duration > 0) then SetProgress(target / duration)
     end if
 end sub
 
@@ -126,7 +170,7 @@ sub updateMetadata(deeplink)
     m.artistname.text = deeplink.artistName
     if (deeplink.albumArt <> "")
         if (deeplink.albumArt = "default")
-            m.albumart.uri = "pkg:/images/record_full.png"
+            m.albumart.uri = m.defaultCover
             SetBg("")
         else if (m.albumart.uri <> deeplink.albumArt)
             m.albumart.uri = deeplink.albumArt
@@ -146,22 +190,46 @@ end sub
 
 sub playaudio()
     audiocontent = createObject("RoSGNode", "ContentNode")
-    
+
     audiocontent.url = m.parsedDeeplink.u
     audiocontent.streamformat = m.parsedDeeplink.songFormat
+
+    ' NOVO: &start=<segundos> começa a tocar já nessa posição (ex.: transferência do celular)
+    if (m.parsedDeeplink.start <> Invalid and m.parsedDeeplink.start > 0)
+        audiocontent.playStart = m.parsedDeeplink.start
+    end if
 
     m.video.content = audiocontent
 
     SetAlbumName(m.parsedDeeplink.albumName)
     m.songname.text = m.parsedDeeplink.songName
     m.artistname.text = m.parsedDeeplink.artistName
+    SetFormatPill(m.parsedDeeplink.songFormat)
+
     if (m.parsedDeeplink.albumArt <> "")
         m.albumart.uri = m.parsedDeeplink.albumArt
         SetBg(m.parsedDeeplink.albumArt)
     else
-        m.albumart.uri = "pkg:/images/record_full.png"
+        m.albumart.uri = m.defaultCover
         SetBg("")
     end if
+
+    ' reinicia a barra para a nova faixa
+    SetBarLive(false)
+    SetProgress(0)
+    m.albumfade.visible = false
+    if (m.parsedDeeplink.start <> Invalid and m.parsedDeeplink.start > 0)
+        m.videotime.text = ConvertSec(m.parsedDeeplink.start)
+    else
+        m.videotime.text = ConvertSec(0)
+    end if
+    if (m.parsedDeeplink.duration <> Invalid and m.parsedDeeplink.duration > 0)
+        m.videototal.text = ConvertSec(m.parsedDeeplink.duration)
+    else
+        m.videototal.text = ConvertSec(0)
+    end if
+    SetStatus("buffering")
+
     m.video.enableTrickPlay = false
     m.overrideControls = true
 
@@ -175,6 +243,7 @@ sub playaudio()
     m.video.setFocus(true)
 end sub
 
+' Brilho ambiente: capa reduzida (loadWidth/loadHeight no XML) esticada atrás do card
 sub SetBg(uri As String)
     if (GetSettings("artBg", true) = True and uri <> "")
         m.bg.visible = true
@@ -186,14 +255,117 @@ end sub
 
 sub SetAlbumName(albumName As String)
     if (GetSettings("albumName", true) = True and albumName <> "")
-        m.songName.translation = "[ 700, 175 ]" 
-        m.artistName.translation = "[ 700, 225 ]" 
-        m.albumName.text = albumName
-        m.albumName.visible = true
+        m.albumname.callFunc("setText", albumName)
     else
-        m.albumName.visible = false
-        m.songName.translation = "[ 700, 125 ]" 
-        m.artistName.translation = "[ 700, 175 ]" 
+        m.albumname.callFunc("setText", "")
+    end if
+    Relayout()
+end sub
+
+' Etiqueta de formato no centro, entre os tempos (como o Auris faz)
+sub SetFormatPill(fmt as String)
+    label = FormatLabel(fmt)
+    w = m.formatpill.callFunc("setText", label)
+    if (w > 0)
+        m.formatpill.translation = [Int(640 - (w / 2)), 576]
+    end if
+end sub
+
+function FormatLabel(fmt as String) as String
+    f = LCase(fmt)
+    if (f = "") then return ""
+    if (f = "mp3") then return "MP3"
+    if (f = "aac") then return "AAC"
+    if (f = "flac") then return "FLAC"
+    if (f = "mp4" or f = "m4a") then return "M4A"
+    if (f = "wav") then return "WAV"
+    return UCase(f)
+end function
+
+' "playing" | "paused" | "buffering" | "live" | ""
+sub SetStatus(kind as String)
+    if (kind = m.statusKind) then return
+    m.statusKind = kind
+    if (kind = "playing")
+        m.statepill.accent = true
+        m.statepill.callFunc("setText", tr("Playing"))
+    elseif (kind = "live")
+        m.statepill.accent = true
+        m.statepill.callFunc("setText", tr("Live"))
+    elseif (kind = "paused")
+        m.statepill.accent = false
+        m.statepill.callFunc("setText", tr("Paused"))
+    elseif (kind = "buffering")
+        m.statepill.accent = false
+        m.statepill.callFunc("setText", tr("Buffering"))
+    else
+        m.statepill.callFunc("setText", "")
+    end if
+    Relayout()
+end sub
+
+' Empilha álbum / título / artista / status e centraliza na altura da capa (y 120..480)
+sub Relayout()
+    blocks = []
+    if (m.albumname.visible) then blocks.push({ node: m.albumname, h: 36, gap: 18 })
+    blocks.push({ node: m.songname, h: 58, gap: 4 })
+    blocks.push({ node: m.artistname, h: 38, gap: 22 })
+    if (m.statepill.visible) then blocks.push({ node: m.statepill, h: 36, gap: 0 })
+
+    total = 0
+    for each b in blocks
+        total = total + b.h + b.gap
+    end for
+    total = total - blocks[blocks.count() - 1].gap
+
+    y = 120 + Int((360 - total) / 2)
+    for each b in blocks
+        b.node.translation = [540, y]
+        y = y + b.h + b.gap
+    end for
+end sub
+
+' ---------------------------------------------------------------- barra ondulada
+
+' fraction: 0..1. Recorta a onda ativa e move o marcador.
+sub SetProgress(fraction as Dynamic)
+    f = fraction * 1.0
+    if (f < 0) then f = 0
+    if (f > 1) then f = 1
+    w = Int(f * m.barWidth)
+    m.progressWidth = w
+    ' largura 0 desligaria o recorte (mostraria a onda inteira), então escondemos o grupo
+    if (w > 0)
+        m.waveActiveClip.clippingRect = { x: m.barX, y: m.barY, width: w, height: m.barHeight }
+    end if
+    m.waveActiveClip.visible = (w > 0 and not m.isLiveMode)
+    m.thumb.translation = [m.barX + w - 22, m.barY - 16]
+end sub
+
+sub SetBarLive(isLive as Boolean)
+    if (m.isLiveMode = isLive) then return
+    m.isLiveMode = isLive
+    m.waveLiveClip.visible = isLive
+    m.waveInactiveClip.visible = not isLive
+    m.thumb.visible = not isLive
+    if (isLive)
+        m.waveActiveClip.visible = false
+    else
+        m.waveActiveClip.visible = (m.progressWidth > 0)
+    end if
+end sub
+
+sub SetWave(running as Boolean)
+    if (running)
+        if (m.waveAnim.state = "paused")
+            m.waveAnim.control = "resume"
+        else if (m.waveAnim.state <> "running")
+            m.waveAnim.control = "start"
+        end if
+    else
+        if (m.waveAnim.state = "running")
+            m.waveAnim.control = "pause"
+        end if
     end if
 end sub
 
@@ -213,7 +385,7 @@ sub playvideo()
     m.video.content = videocontent
 
     m.video.enableTrickPlay = true
-    m.video.trickPlayBar.filledBarBlendColor = "#662d91"
+    m.video.trickPlayBar.filledBarBlendColor = "#38BDF8"
 
     m.video.control = "play"
     m.video.visible = true
@@ -226,9 +398,9 @@ sub trackvideoprogress()
             if (m.parsedDeeplink.isLive = true and m.parsedDeeplink.isLive <> Invalid)
                 SetLive()
             ' If The file has a valid duration
-            elseif (m.video.duration <> Invalid)
+            elseif (m.video.duration <> Invalid and m.video.duration > 0)
 
-                m.videoprogress.color = "#662d91"
+                SetBarLive(false)
 
                 curTime = m.video.position
                 duration = m.video.duration
@@ -255,13 +427,7 @@ sub trackvideoprogress()
                 end if
 
                 m.videototal.text = ConvertSec(duration)
-                barWidth = MapRange(curTime, 0, duration, 0, 475)
-                if (barWidth > 475)
-                    m.videoprogress.width = 475
-                else
-                    m.videoprogress.width = barWidth
-                endif
-
+                SetProgress(curTime / duration)
                 m.videotime.text = ConvertSec(curTime)
             else
                 SetLive()
@@ -273,40 +439,34 @@ sub trackvideoprogress()
     END TRY
 end sub
 
-sub ConvertSec(seconds as Integer) as String
-    minutes = Fix(seconds / 60)
-    remainingSeconds = seconds mod 60
+function ConvertSec(seconds as Dynamic) as String
+    total = Int(seconds)
+    if (total < 0) then total = 0
+    h = total \ 3600
+    mn = (total \ 60) mod 60
+    s = total mod 60
 
-    if(remainingSeconds < 10)
-        remainingSeconds = "0" + right(Str(remainingSeconds), 1)
-    else
-        remainingSeconds = Str(remainingSeconds)
+    sStr = s.toStr()
+    if (s < 10) then sStr = "0" + sStr
+
+    if (h > 0)
+        mStr = mn.toStr()
+        if (mn < 10) then mStr = "0" + mStr
+        return h.toStr() + ":" + mStr + ":" + sStr
     end if
-
-    return Str(minutes) + ":" + right(remainingSeconds, 2)
-end sub
+    return mn.toStr() + ":" + sStr
+end function
 
 sub SetLive()
     m.noSeeking = true
     m.videototal.text = ""
     m.videotime.text = tr("Live")
-    m.videoprogress.width = 475
-    m.videoprogress.color = "#cc0000"
-    if (m.albumart.uri = "pkg:/images/record_full.png")
-        m.albumart.uri = "pkg:/images/radio_full.png"
+    SetBarLive(true)
+    if (m.albumart.uri = m.defaultCover)
+        m.albumart.uri = m.radioCover
     end if
+    SetStatus("live")
 end sub
-
-function MapRange(value, in_min, in_max, out_min, out_max)
-    value1 = value - in_min
-    value2 = out_max - out_min
-    value3 = in_max - in_min
-    final1 = value1 * value2
-    final2 = value3 + out_min
-    final = final1 / final2
-    return final
-    ' return (value - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
-end function
 
 Function GetSettings(key As String, default) As Dynamic
      sec = CreateObject("roRegistrySection", "Settings")
@@ -324,10 +484,29 @@ Function GetSettings(key As String, default) As Dynamic
 End Function
 
 sub controlvideoplay()
-    if (m.video.state = "playing")
+    state = m.video.state
+    if (state = "playing")
         m.albumfade.visible = false
+        if (m.isLiveMode)
+            SetStatus("live")
+        else
+            SetStatus("playing")
+        end if
+        SetWave(true)
+    elseif (state = "paused")
+        SetStatus("paused")
+        SetWave(false)
+    elseif (state = "buffering")
+        SetStatus("buffering")
+    elseif (state = "error")
+        SetStatus("")
+        SetWave(false)
+        errMsg = m.video.errorMsg
+        if (errMsg = Invalid) then errMsg = ""
+        m.debugtext.text = tr("Playback Error") + ": " + errMsg
+        m.debuglabel.visible = true
     end if
-    if (m.video.state = "finished") 
+    if (state = "finished")
         print("FINISHED PLAYBACK PRINTING QUEUE")
         print(m.queuedDeeplink)
         if (m.queuedDeeplink <> Invalid)
@@ -342,6 +521,9 @@ sub controlvideoplay()
             else
                 handleDeepLink(m.queuedDeeplink)
             end if
+        else
+            SetStatus("")
+            SetWave(false)
         end if
         ' m.video.visible = false
     end if
@@ -384,7 +566,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                     m.seek = m.video.duration
                 endif
                 m.videotime.text = ConvertSec(m.seek)
-                m.videoprogress.width = MapRange(m.seek, 0, m.video.duration, 0, 475)
+                if (m.video.duration > 0) then SetProgress(m.seek / m.video.duration)
                 m.video.seek = m.seek
             endif
             if key = "rewind" and m.noSeeking = false
@@ -400,7 +582,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                     m.seek = 0
                 endif
                 m.videotime.text = ConvertSec(m.seek)
-                m.videoprogress.width = MapRange(m.seek, 0, m.video.duration, 0, 475)
+                if (m.video.duration > 0) then SetProgress(m.seek / m.video.duration)
                 m.video.seek = m.seek
             endif
             if key = "OK"

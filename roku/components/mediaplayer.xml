@@ -117,133 +117,184 @@
             id = "AudioUI"
             visible = "false" >
 
+                <!-- Fundo Aurora Glass -->
                 <Poster
-                id="Bg"
-                uri="pkg:/images/record_full.png"
-                width="1280"
-                height="1280"
-                translation="[0, -280]"
-                visible = "false" >
+                    id="AgBg"
+                    uri="pkg:/images/ag_bg.jpg"
+                    width="1280"
+                    height="720"
+                    translation="[0, 0]" />
 
-                    <Rectangle 
-                    id = "BgFade"
-                    translation = "[ 0, 0 ]" 
-                    width = "1280" 
-                    height = "1280" 
-                    opacity = "0.75"
-                    color = "0x101010FF" />
+                <!-- Brilho ambiente tirado da capa (a configuração "Album Art Background" liga/desliga) -->
+                <Poster
+                    id="Bg"
+                    width="1280"
+                    height="720"
+                    translation="[0, 0]"
+                    loadWidth="48"
+                    loadHeight="27"
+                    loadDisplayMode="scaleToZoom"
+                    blendColor="0x8FB8FFFF"
+                    opacity="0.32"
+                    visible="false" />
 
-                </Poster>
+                <Rectangle
+                    id="BgFade"
+                    translation="[0, 0]"
+                    width="1280"
+                    height="720"
+                    color="0x050B2438" />
 
-                <Rectangle 
-                id = "AlbumRectangle" 
-                translation = "[ 150, 100 ]" 
-                width = "500" 
-                height = "500" 
-                color = "0x101010FF" >
+                <!-- Card de vidro -->
+                <Poster
+                    id="AgCard"
+                    uri="pkg:/images/ag_card.png"
+                    width="1120"
+                    height="580"
+                    translation="[80, 72]" />
+
+                <!-- Capa (moldura arredondada fica por cima) -->
+                <Poster
+                    id="AlbumArt"
+                    uri="pkg:/images/ag_cover_default.png"
+                    failedBitmapUri="pkg:/images/ag_cover_default.png"
+                    width="360"
+                    height="360"
+                    translation="[128, 120]"
+                    loadDisplayMode="scaleToZoom" />
+
+                <Rectangle
+                    id="AlbumFade"
+                    translation="[128, 120]"
+                    width="360"
+                    height="360"
+                    color="0x050B24A0"
+                    visible="false" >
 
                     <Poster
-                    id="AlbumArt"
-                    uri="pkg:/images/record_full.png"
-                    width="480"
-                    height="480"
-                    translation="[10, 10]" />
-
-                    <Rectangle 
-                    id = "AlbumFade"
-                    translation = "[ 10, 10 ]" 
-                    width = "480" 
-                    height = "480" 
-                    opacity = "0.75"
-                    color = "0x101010FF"
-                    visible = "false" >
-                    
-                        <Poster
                         id="state"
                         uri="pkg:/images/pause.png"
-                        width="120"
-                        height="120"
-                        translation="[180, 180]" />
-
-                    </Rectangle>
-
+                        width="96"
+                        height="96"
+                        translation="[132, 132]" />
                 </Rectangle>
 
-                <ScrollingLabel 
-                    id = "AlbumName" 
-                    translation = "[ 700, 125 ]" 
-                    width = "480" 
-                    height = "36"
-                    horizalign = "left" 
-                    vertalign = "center" 
-                    wrap = "true"
-                    text = "Unknown Album">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "25" />
-                </ScrollingLabel>
+                <Poster
+                    id="CoverFrame"
+                    uri="pkg:/images/ag_cover_frame.png"
+                    width="432"
+                    height="432"
+                    translation="[92, 84]" />
 
-                <ScrollingLabel 
-                    id = "SongName" 
-                    translation = "[ 700, 175 ]" 
-                    width = "480" 
-                    height = "36"
-                    horizalign = "left" 
-                    vertalign = "center" 
-                    wrap = "true"
+                <!-- Detalhes ao lado da capa (as posições Y são recalculadas em Relayout()) -->
+                <GlassPill id="AlbumName" translation="[540, 192]" />
+
+                <ScrollingLabel
+                    id = "SongName"
+                    translation = "[540, 248]"
+                    maxWidth = "612"
+                    height = "58"
+                    horizAlign = "left"
+                    vertAlign = "center"
+                    color = "0xF5FAFFFF"
                     text = "Unknown Song">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "29" />
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Bold.ttf" size = "46" />
                 </ScrollingLabel>
 
-                <ScrollingLabel 
-                    id = "ArtistName" 
-                    translation = "[ 700, 225 ]" 
-                    width = "480" 
-                    height = "36"
-                    horizalign = "left" 
-                    vertalign = "center" 
-                    wrap = "true"
-                    text= "Unknown Artist">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "27" />
+                <ScrollingLabel
+                    id = "ArtistName"
+                    translation = "[540, 312]"
+                    maxWidth = "612"
+                    height = "38"
+                    horizAlign = "left"
+                    vertAlign = "center"
+                    color = "0xA8D2FFFF"
+                    text = "Unknown Artist">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "28" />
                 </ScrollingLabel>
 
-                <Label 
-                    id = "CurTime" 
-                    translation = "[ 672, 520 ]" 
-                    width = "100" 
+                <GlassPill id="StatePill" translation="[540, 370]" />
+
+                <!-- Barra de progresso ondulada: 3 ondas recortadas por clippingRect (definido no BrightScript) -->
+                <Group id="WaveInactiveClip" translation="[0, 0]">
+                    <Poster
+                        id="WaveInactive"
+                        uri="pkg:/images/ag_wave_inactive.png"
+                        width="1088"
+                        height="36"
+                        translation="[128, 530]" />
+                </Group>
+
+                <Group id="WaveLiveClip" translation="[0, 0]" visible="false">
+                    <Poster
+                        id="WaveLive"
+                        uri="pkg:/images/ag_wave_live.png"
+                        width="1088"
+                        height="36"
+                        translation="[128, 530]" />
+                </Group>
+
+                <Group id="WaveActiveClip" translation="[0, 0]" visible="false">
+                    <Poster
+                        id="WaveActive"
+                        uri="pkg:/images/ag_wave_active.png"
+                        width="1088"
+                        height="36"
+                        translation="[128, 530]" />
+                </Group>
+
+                <Poster
+                    id="Thumb"
+                    uri="pkg:/images/ag_thumb.png"
+                    width="44"
+                    height="68"
+                    translation="[106, 514]" />
+
+                <Label
+                    id = "CurTime"
+                    translation = "[128, 576]"
+                    width = "200"
                     height = "36"
-                    horizalign = "left" 
-                    vertalign = "center" 
-                    wrap = "true"
-                    text= " 0:00">
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "20" />
+                    horizAlign = "left"
+                    vertAlign = "center"
+                    color = "0xC8E1FFFF"
+                    text = "0:00">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
                 </Label>
 
-                <Label 
-                    id = "TotalTime" 
-                    translation = "[ 1085, 520 ]" 
-                    width = "100" 
+                <Label
+                    id = "TotalTime"
+                    translation = "[952, 576]"
+                    width = "200"
                     height = "36"
-                    horizalign = "left" 
-                    vertalign = "center" 
-                    wrap = "true"
-                    text= " 0:00" >
-                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "20" />
+                    horizAlign = "right"
+                    vertAlign = "center"
+                    color = "0xC8E1FFFF"
+                    text = "0:00">
+                    <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
                 </Label>
 
-                <Rectangle 
-                id = "ProgressBarBg" 
-                translation = "[670, 550]" 
-                width = "475" 
-                height = "15" 
-                color = "0x101010FF" >
+                <GlassPill id="FormatPill" translation="[612, 576]" />
 
-                <Rectangle 
-                id = "ProgressBar" 
-                translation = "[0,0]" 
-                width = "0" 
-                height = "15" 
-                color = "0x662d91" />
-
-                </Rectangle>
+                <!-- A onda anda para a esquerda 1 período (48 px) por ciclo => laço sem emenda -->
+                <Animation
+                    id="WaveAnim"
+                    duration="1.4"
+                    repeat="true"
+                    easeFunction="linear">
+                    <Vector2DFieldInterpolator
+                        fieldToInterp="WaveActive.translation"
+                        key="[0.0, 1.0]"
+                        keyValue="[[128, 530], [80, 530]]" />
+                    <Vector2DFieldInterpolator
+                        fieldToInterp="WaveInactive.translation"
+                        key="[0.0, 1.0]"
+                        keyValue="[[128, 530], [80, 530]]" />
+                    <Vector2DFieldInterpolator
+                        fieldToInterp="WaveLive.translation"
+                        key="[0.0, 1.0]"
+                        keyValue="[[128, 530], [80, 530]]" />
+                </Animation>
             </Group>
 
             <Poster
