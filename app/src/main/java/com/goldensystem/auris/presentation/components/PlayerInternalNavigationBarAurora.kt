@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -206,17 +205,6 @@ fun PlayerInternalNavigationBarAurora(
         )
     }
 
-    val sheen = rememberInfiniteTransition(label = "navSheen")
-    val sheenPhase by sheen.animateFloat(
-        initialValue = -0.6f,
-        targetValue = 1.6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(6500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "sheenPhase"
-    )
-
     val ambient = rememberInfiniteTransition(label = "navAmbient")
     val ambientPulse by ambient.animateFloat(
         initialValue = 0.7f,
@@ -260,27 +248,13 @@ fun PlayerInternalNavigationBarAurora(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.30f),
-                            Color.Transparent,
+                            Color.White.copy(alpha = 0.14f),
                             scheme.primary.copy(alpha = 0.28f)
                         )
                     ),
                     shape = capsuleShape
                 )
                 .drawBehind {
-                    val w = size.width
-                    val bandWidth = w * 0.35f
-                    val cx = sheenPhase * (w + bandWidth) - bandWidth
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.10f),
-                                Color.Transparent
-                            ),
-                            start = Offset(cx, 0f),
-                            end = Offset(cx + bandWidth, size.height)
-                        )
-                    )
                     val avgRadiusPx = ((topCornerRadius + bottomCornerRadius) / 2).toPx()
                     drawRoundRect(
                         brush = Brush.horizontalGradient(
