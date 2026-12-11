@@ -496,7 +496,40 @@ fun CastBottomSheet(
             }
         )
     }
-}
+    // --- POPUP DE ERRO DE CONEXÃO COM RETRY ---
+val connectionError by playerViewModel.connectionError.collectAsStateWithLifecycle()
+
+connectionError?.let { error ->
+    AlertDialog(
+        onDismissRequest = { playerViewModel.dismissConnectionError() },
+        title = { 
+            Text(
+                text = "Erro de Conexão", 
+                fontWeight = FontWeight.Bold
+            ) 
+        },
+        text = { 
+            Text(text = error.message) 
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    playerViewModel.dismissConnectionError()
+                    error.onRetry()
+                }
+            ) {
+                Text("Tentar Novamente")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = { playerViewModel.dismissConnectionError() }
+            ) {
+                Text("Cancelar")
+            }
+        }
+    )
+}}
 
 private data class CastDeviceUi(
     val id: String,

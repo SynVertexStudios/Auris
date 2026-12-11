@@ -463,15 +463,46 @@ class PlayerViewModel @Inject constructor(
     fun rokuToggleMute() = rokuStateHolder.toggleMute()
     fun selectRokuDevice(device: RokuDevice) {
     viewModelScope.launch {
+        dismissConnectionError()
         val castActive = castStateHolder.castSession.value != null
         if (castActive && !rokuStateHolder.sessionActive) {
             castRouteStateHolder.disconnect()
             withTimeoutOrNull(6000) { castStateHolder.isRemotePlaybackActive.first { !it } }
             delay(300)
         }
-        rokuStateHolder.connect(device)
+
+        var attempts = 0
+        var success = false
+        val maxAttempts = 3
+
+        while (attempts < maxAttempts && !success) {
+            attempts++
+            rokuStateHolder.connect(device)
+
+            // Espera a conexão terminar (sucesso ou falha)
+            val isConnected = withTimeoutOrNull(10000L) {
+                delay(500) // Dá um tempinho pro isConnecting virar true
+                rokuStateHolder.isConnecting.first { !it } // Espera isConnecting virar false
+                rokuStateHolder.sessionActive // Retorna true se conectou
+            } ?: false
+
+            if (isConnected) {
+                success = true
+            } else {
+                rokuStateHolder.disconnect(transferBack = false, stopServer = false)
+                if (attempts < maxAttempts) delay(1500L) // Espera 1.5s antes de tentar de novo
+            }
+        }
+
+        if (!success) {
+            _connectionError.value = ConnectionErrorState(
+                deviceName = device.name,
+                message = "Não foi possível conectar à Roku \"${device.name}\" após 3 tentativas.",
+                onRetry = { selectRokuDevice(device) }
+            )
         }
     }
+}
     
     private fun handleRemoteSongChanged(uriString: String?) {
     castSongUiSyncJob?.cancel()
@@ -654,6 +685,20 @@ class PlayerViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val toastEvents = _toastEvents.asSharedFlow()
+    
+    // --- ESTADO PARA O POPUP DE ERRO DE CONEXÃO ---
+data class ConnectionErrorState(
+    val deviceName: String,
+    val message: String,
+    val onRetry: () -> Unit
+)
+
+private val _connectionError = MutableStateFlow<ConnectionErrorState?>(null)
+val connectionError: StateFlow<ConnectionErrorState?> = _connectionError.asStateFlow()
+
+fun dismissConnectionError() {
+    _connectionError.value = null
+}
 
     private val _writePermissionRequest = MutableSharedFlow<android.content.IntentSender>(
         extraBufferCapacity = 1,
@@ -4105,14 +4150,47 @@ fun previousSong() {
     }
 
     fun selectRoute(route: MediaRouter.RouteInfo) {
-    if (rokuStateHolder.sessionActive || rokuStateHolder.isConnecting.value) {
-        rokuStateHolder.disconnect(transferBack = false, stopServer = false)
-    }
-    castRouteStateHolder.selectRoute(route) { message ->
-        viewModelScope.launch { _toastEvents.emit(message) }
+    viewModelScope.launch {
+        dismissConnectionError()
+        if (rokuStateHolder.sessionActive || rokuStateHolder.isConnecting.value) {
+            rokuStateHolder.disconnect(transferBack = false, stopServer = false)
+        }
+
+        var attempts = 0
+        var success = false
+        val maxAttempts = 3
+
+        while (attempts < maxAttempts && !success) {
+            attempts++
+            
+            // Chama o Cast passando um callback vazio para não disparar o Toast antigo
+            castRouteStateHolder.selectRoute(route) { /* Ignora o erro do Toast */ }
+
+            val isConnected = withTimeoutOrNull(10000L) {
+                delay(500)
+                // Espera o Cast terminar a tentativa de conexão
+                combine(castStateHolder.castSession, castStateHolder.isCastConnecting) { session, connecting ->
+                    session != null && !connecting
+                }.first { it }
+            } ?: false
+
+            if (isConnected) {
+                success = true
+            } else {
+                castRouteStateHolder.disconnect()
+                if (attempts < maxAttempts) delay(1500L)
+            }
+        }
+
+        if (!success) {
+            _connectionError.value = ConnectionErrorState(
+                deviceName = route.name,
+                message = "Não foi possível conectar ao dispositivo \"${route.name}\" após 3 tentativas.",
+                onRetry = { selectRoute(route) }
+            )
+        }
     }
 }
-
     fun disconnect(resetConnecting: Boolean = true) {
     if (rokuStateHolder.sessionActive || rokuStateHolder.isConnecting.value) {
         rokuStateHolder.disconnect()
