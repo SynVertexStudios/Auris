@@ -110,6 +110,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.PI
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1045,79 +1054,200 @@ fun SetupBottomBar(
 // PÁGINAS
 // ============================================================
 
+/** Altura (em px) da borda ondulada da arte de boas-vindas no ponto x. */
+private fun welcomeWaveY(
+    x: Float,
+    width: Float,
+    height: Float,
+    amplitude: Float,
+    waves: Float,
+    phase: Float
+): Float = height - amplitude * 1.8f +
+    amplitude * sin(2f * PI.toFloat() * waves * x / width + phase)
+
+/** Cartão com cantos de cima arredondados e a base em onda (a onda anda com [phase]). */
+private class WelcomeWaveShape(
+    private val cornerRadius: Dp,
+    private val amplitude: Dp,
+    private val waves: Float,
+    private val phase: Float
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val r = with(density) { cornerRadius.toPx() }
+        val amp = with(density) { amplitude.toPx() }
+        val path = Path().apply {
+            moveTo(0f, r)
+            arcTo(Rect(0f, 0f, 2f * r, 2f * r), 180f, 90f, false)
+            lineTo(size.width - r, 0f)
+            arcTo(Rect(size.width - 2f * r, 0f, size.width, 2f * r), 270f, 90f, false)
+            var x = size.width
+            while (x >= 0f) {
+                lineTo(x, welcomeWaveY(x, size.width, size.height, amp, waves, phase))
+                x -= 4f
+            }
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+/** Barrinhas de equalizador animadas: dão vida ao título sem precisar de texto extra. */
+@Composable
+private fun WelcomeSoundBars(color: Color, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "welcome_bars")
+    val durations = listOf(900, 650, 1100, 760, 980)
+
+    Row(
+        modifier = modifier.height(46.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        durations.forEachIndexed { index, duration ->
+            val fraction by transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(duration, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "welcome_bar_$index"
+            )
+            Box(
+                modifier = Modifier
+                    .width(7.dp)
+                    .fillMaxHeight(fraction)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.55f + 0.45f * fraction))
+            )
+        }
+    }
+}
+
 @Composable
 fun WelcomePage() {
+    val scheme = MaterialTheme.colorScheme
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
+
+    val transition = rememberInfiniteTransition(label = "welcome_wave")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 2f * PI.toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(7000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "welcome_wave_phase"
+    )
+
+    val waveColor = scheme.primary
+    val titleBrush = remember(scheme.primary, scheme.tertiary) {
+        Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Arte da marca, de ponta a ponta, com a onda animada na base
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(340.dp)
-                .clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))
+        // Arte da marca na mesma proporção original, com a base em onda animada
+        androidx.compose.animation.AnimatedVisibility(
+            visible = shown,
+            enter = fadeIn(tween(600)) +
+                scaleIn(initialScale = 0.94f, animationSpec = tween(600, easing = FastOutSlowInEasing))
         ) {
-            MaterialYouVectorDrawable(
-                modifier = Modifier.fillMaxSize(),
-                drawableResId = R.drawable.welcome_art
-            )
-            SineWaveLine(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .height(32.dp)
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = 4.dp),
-                animate = true,
-                color = MaterialTheme.colorScheme.primary,
-                alpha = 0.95f,
-                strokeWidth = 4.dp,
-                amplitude = 4.dp,
-                waves = 7.6f,
-                phase = 0f
-            )
+                    .aspectRatio(1.37f)
+                    .graphicsLayer {
+                        shape = WelcomeWaveShape(
+                            cornerRadius = 36.dp,
+                            amplitude = 7.dp,
+                            waves = 2.2f,
+                            phase = phase
+                        )
+                        clip = true
+                    }
+                    .background(scheme.surfaceContainerHigh)
+            ) {
+                MaterialYouVectorDrawable(
+                    modifier = Modifier.fillMaxSize(),
+                    drawableResId = R.drawable.welcome_art
+                )
+
+                // Linha de destaque acompanhando a borda ondulada
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val amp = 7.dp.toPx()
+                    val lift = 3.dp.toPx()
+                    val line = Path()
+                    var x = 0f
+                    while (x <= size.width) {
+                        val y = welcomeWaveY(x, size.width, size.height, amp, 2.2f, phase) - lift
+                        if (x == 0f) line.moveTo(x, y) else line.lineTo(x, y)
+                        x += 4f
+                    }
+                    drawPath(
+                        path = line,
+                        color = waveColor,
+                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+            }
         }
 
-        AnimatedVisibility(
+        androidx.compose.animation.AnimatedVisibility(
             visible = shown,
-            enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 6 }
+            enter = fadeIn(tween(700, delayMillis = 250)) +
+                slideInVertically(tween(700, delayMillis = 250)) { it / 5 }
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
-                    .padding(top = 24.dp, bottom = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(top = 28.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = stringResource(R.string.setup_welcome_prefix),
                     style = ExpTitleTypography.displayLarge.copy(
-                        fontSize = 28.sp,
+                        fontSize = 26.sp,
                         lineHeight = 1.2.em
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = scheme.onSurfaceVariant
                 )
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontFamily = GoogleSansRounded,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 60.sp,
-                        lineHeight = 1.1.em
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontFamily = GoogleSansRounded,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 56.sp,
+                            lineHeight = 1.1.em,
+                            brush = titleBrush
+                        )
+                    )
+                    WelcomeSoundBars(
+                        color = scheme.primary,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
+
                 Text(
                     text = stringResource(R.string.setup_intro_body),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = scheme.onSurfaceVariant
                 )
             }
         }
