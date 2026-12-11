@@ -221,10 +221,9 @@ suspend fun load(
         Timber.tag(TAG).d("enqueueNext(%d) songId=%s ok=%s", next, song.id, ok)
     }
 
-    private suspend fun buildRequest(song: Song, enqueue: Boolean): RokuPlayRequest {
+    private suspend fun buildRequest(song: Song, enqueue: Boolean, startPositionMs: Long = 0L): RokuPlayRequest {
     val revision = "r$revisionNonce"
     
-    // Descobre o formato real baseado no arquivo original
     val mime = song.mimeType?.lowercase() ?: ""
     val path = song.path.lowercase()
     val origFormat = when {
@@ -237,18 +236,22 @@ suspend fun load(
         else -> null
     }
 
-    // A URL da música vai limpa, o formato real vai separado no request
-    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1"
+    val startParam = if (startPositionMs > 0) "&start=${startPositionMs / 1000}" else ""
+    val songUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken) + "&rokutx=1$startParam"
     val artUrl = CastSessionSecurity.buildArtUrl(serverAddress, song.id, revision, authToken)
+    
+    // Monta a URL da letra
+    val lyricsUrl = CastSessionSecurity.buildSongUrl(serverAddress, song.id, revision, authToken).replace("/song/", "/lyrics/")
     
     return RokuPlayRequest(
         url = songUrl,
-        songFormat = "aac", // O Roku toca AAC por baixo dos panos
-        originalFormat = origFormat, // Mas a pílula mostra MP3, M4A, etc.
+        songFormat = "aac", 
+        originalFormat = origFormat,
         title = song.title,
         artist = song.displayArtist,
         album = song.album.takeIf { it.isNotBlank() },
         albumArtUrl = artUrl,
+        lyricsUrl = lyricsUrl, // Passa a URL da letra
         durationSec = (song.duration / 1000L).takeIf { it > 0 },
         enqueue = enqueue
     )

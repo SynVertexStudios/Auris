@@ -724,6 +724,35 @@ class MediaFileHttpServerService : Service() {
                                     call.respond(HttpStatusCode.InternalServerError)
                                 }
                             }
+                            
+                            get("/lyrics/{songId}") {
+    val songId = call.parameters["songId"]
+    if (songId == null) {
+        call.respond(HttpStatusCode.BadRequest, "Song ID is missing")
+        return@get
+    }
+    if (!call.ensureAuthorizedCastMediaRequest(songId)) return@get
+
+    val song = resolveSongForServing(songId)
+    if (song == null) {
+        call.respond(HttpStatusCode.NotFound, "Song not found")
+        return@get
+    }
+
+    try {
+        // Tenta pegar a letra do banco de dados
+        val storedLyrics = musicRepository.getStoredLyrics(song)
+        if (storedLyrics != null) {
+            val rawLyrics = storedLyrics.second
+            call.respondText(rawLyrics, ContentType.Text.Plain)
+        } else {
+            call.respond(HttpStatusCode.NotFound, "Lyrics not found")
+        }
+    } catch (e: Exception) {
+        Timber.tag(castHttpLogTag).e(e, "GET /lyrics exception songId=%s", song.id)
+        call.respond(HttpStatusCode.InternalServerError, "Error")
+    }
+}
                             get("/art/{songId}") {
                                 val songId = call.parameters["songId"]
                                 if (songId == null) {

@@ -72,7 +72,8 @@ class RokuEcpClient(
         addQueryParameter("u", request.url)
         addQueryParameter("t", "a")
         request.songFormat?.let { addQueryParameter("songFormat", it) }
-        request.originalFormat?.let { addQueryParameter("origFormat", it) } // NOVO AQUI
+        request.originalFormat?.let { addQueryParameter("origFormat", it) }
+        request.lyricsUrl?.let { addQueryParameter("lyricsUrl", it) } // NOVO AQUI
         request.title?.takeIf { it.isNotBlank() }?.let { addQueryParameter("songName", it) }
         request.artist?.takeIf { it.isNotBlank() }?.let { addQueryParameter("artistName", it) }
         request.album?.takeIf { it.isNotBlank() }?.let { addQueryParameter("albumName", it) }
