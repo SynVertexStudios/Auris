@@ -184,6 +184,8 @@ fun CastBottomSheet(
     val isRemotePlaybackActive by playerViewModel.isRemotePlaybackActive.collectAsStateWithLifecycle()
     val isCastConnecting by playerViewModel.isCastConnecting.collectAsStateWithLifecycle()
     val rokuDevices by playerViewModel.rokuDevices.collectAsStateWithLifecycle()
+    val attemptingRokuId by playerViewModel.attemptingRokuDeviceId.collectAsStateWithLifecycle()
+    val attemptingCastId by playerViewModel.attemptingCastRouteId.collectAsStateWithLifecycle()
     val activeRokuDevice by playerViewModel.activeRokuDevice.collectAsStateWithLifecycle()
     val needsMediaAssistant by playerViewModel.needsMediaAssistant.collectAsStateWithLifecycle()
     val rokuConnecting by playerViewModel.rokuConnecting.collectAsStateWithLifecycle()
@@ -245,33 +247,37 @@ fun CastBottomSheet(
     val devices = buildList {
         if (isWifiEnabled) {
             addAll(
-                availableRoutes.map { route ->
-                    val isRouteActive = activeRoute?.id == route.id
-                    val normalizedConnectionState = when {
-                        isRouteActive && isCastConnecting ->
-                            MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
-                        isRouteActive && isRemoteSession ->
-                            MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
-                        route.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED ->
-                            MediaRouter.RouteInfo.CONNECTION_STATE_DISCONNECTED
-                        else -> route.connectionState
-                    }
+    availableRoutes.map { route ->
+        val isRouteActive = activeRoute?.id == route.id
+        val isRouteAttempting = attemptingCastId == route.id
+        val normalizedConnectionState = when {
+            isRouteAttempting ->
+                MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
+            isRouteActive && isCastConnecting ->
+                MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
+            isRouteActive && isRemoteSession ->
+                MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
+            route.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED ->
+                MediaRouter.RouteInfo.CONNECTION_STATE_DISCONNECTED
+            else -> route.connectionState
+        }
 
-                    CastDeviceUi(
-                        id = route.id,
-                        name = route.name,
-                        deviceType = route.deviceType,
-                        playbackType = route.playbackType,
-                        connectionState = normalizedConnectionState,
-                        volumeHandling = route.volumeHandling,
-                        volume = route.volume,
-                        volumeMax = route.volumeMax,
-                        isSelected = isRouteActive
-                    )
-                }
-            )
+        CastDeviceUi(
+            id = route.id,
+            name = route.name,
+            deviceType = route.deviceType,
+            playbackType = route.playbackType,
+            connectionState = normalizedConnectionState,
+            volumeHandling = route.volumeHandling,
+            volume = route.volume,
+            volumeMax = route.volumeMax,
+            isSelected = isRouteActive || isRouteAttempting
+        )
+    }
+)
             rokuDevices.forEach { roku ->
     val isActive = activeRokuDevice?.id == roku.id
+    val isAttempting = attemptingRokuId == roku.id
     add(
         CastDeviceUi(
             id = "roku_${roku.id}",
@@ -279,6 +285,7 @@ fun CastBottomSheet(
             deviceType = MediaRouter.RouteInfo.DEVICE_TYPE_TV,
             playbackType = MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE,
             connectionState = when {
+                isAttempting -> MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
                 isActive && rokuConnecting -> MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
                 isActive -> MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
                 else -> MediaRouter.RouteInfo.CONNECTION_STATE_DISCONNECTED
@@ -286,10 +293,10 @@ fun CastBottomSheet(
             volumeHandling = MediaRouter.RouteInfo.PLAYBACK_VOLUME_FIXED,
             volume = 0,
             volumeMax = 0,
-            isSelected = isActive
-            )
+            isSelected = isActive || isAttempting
         )
-    }
+    )
+}
 }
         
 

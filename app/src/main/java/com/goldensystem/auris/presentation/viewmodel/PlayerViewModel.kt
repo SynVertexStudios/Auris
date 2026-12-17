@@ -462,6 +462,12 @@ class PlayerViewModel @Inject constructor(
     fun rokuVolumeUp() = rokuStateHolder.volumeUp()
     fun rokuVolumeDown() = rokuStateHolder.volumeDown()
     fun rokuToggleMute() = rokuStateHolder.toggleMute()
+    // ID do dispositivo que está no ciclo de 3 tentativas (pra UI mostrar "Conectando" contínuo)
+private val _attemptingRokuDeviceId = MutableStateFlow<String?>(null)
+val attemptingRokuDeviceId: StateFlow<String?> = _attemptingRokuDeviceId.asStateFlow()
+
+private val _attemptingCastRouteId = MutableStateFlow<String?>(null)
+val attemptingCastRouteId: StateFlow<String?> = _attemptingCastRouteId.asStateFlow()
     fun selectRokuDevice(device: RokuDevice) {
     activeConnectJob?.cancel()
     lastAttemptedRokuDevice = device
@@ -470,8 +476,9 @@ class PlayerViewModel @Inject constructor(
         dismissConnectionError()
         pendingConnectError = null
         connectRetryMode = true
+        // Seta o ID: enquanto não zerar no finally, UI mostra "Conectando"
+        _attemptingRokuDeviceId.value = device.id
         try {
-            // Desconecta o Cast se estiver ativo antes de tentar a Roku
             val castActive = castStateHolder.castSession.value != null
             if (castActive && !rokuStateHolder.sessionActive) {
                 castRouteStateHolder.disconnect()
@@ -485,21 +492,18 @@ class PlayerViewModel @Inject constructor(
 
             while (attempts < maxAttempts && !success && isActive) {
                 attempts++
-                
+
                 rokuStateHolder.connect(device)
-                
-                // Espera o "Conectando" ligar (pra UI mostrar o spinner)
+
                 withTimeoutOrNull(1500) { rokuStateHolder.isConnecting.first { it } }
-                // Espera a tentativa terminar (20s é folga suficiente)
                 withTimeoutOrNull(20_000) { rokuStateHolder.isConnecting.first { !it } }
-                
+
                 success = rokuStateHolder.sessionActive
-                
-                // Se o Media Assistant não tá instalado, não tenta de novo (já mostra o dialog próprio)
+
                 if (rokuStateHolder.needsMediaAssistant.value != null) {
                     break
                 }
-                
+
                 if (!success && attempts < maxAttempts && isActive) {
                     delay(2000)
                 }
@@ -519,6 +523,8 @@ class PlayerViewModel @Inject constructor(
             }
         } finally {
             connectRetryMode = false
+            // Só agora libera o "Conectando" da UI
+            _attemptingRokuDeviceId.value = null
         }
     }
 }
@@ -4215,6 +4221,7 @@ fun previousSong() {
         dismissConnectionError()
         pendingConnectError = null
         connectRetryMode = true
+        _attemptingCastRouteId.value = route.id
         try {
             if (rokuStateHolder.sessionActive || rokuStateHolder.isConnecting.value) {
                 rokuStateHolder.disconnectBlocking(transferBack = false, stopServer = false)
@@ -4226,15 +4233,14 @@ fun previousSong() {
 
             while (attempts < maxAttempts && !success && isActive) {
                 attempts++
-                
-                // Callback silencioso — sem Toast!
+
                 castRouteStateHolder.selectRoute(route) { /* silencioso */ }
-                
+
                 withTimeoutOrNull(1500) { castStateHolder.isCastConnecting.first { it } }
                 withTimeoutOrNull(20_000) { castStateHolder.isCastConnecting.first { !it } }
-                
+
                 success = castStateHolder.castSession.value?.remoteMediaClient != null
-                
+
                 if (!success && attempts < maxAttempts && isActive) {
                     castRouteStateHolder.disconnect()
                     delay(2000)
@@ -4254,6 +4260,7 @@ fun previousSong() {
             }
         } finally {
             connectRetryMode = false
+            _attemptingCastRouteId.value = null
         }
     }
 }
