@@ -2,6 +2,7 @@ package com.goldensystem.auris.presentation.viewmodel
 
 import android.content.Context
 import android.content.Intent
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.media3.common.Player
 import com.goldensystem.auris.data.model.Song
 import com.goldensystem.auris.data.service.http.MediaFileHttpServerService
@@ -54,6 +55,11 @@ class RokuStateHolder @Inject constructor(
     private val ecp = RokuEcpClient()
     private val discovery = RokuDiscovery(context, ecp)
     private val sessionMutex = Mutex()
+    private val connectInProgress = AtomicBoolean(false)
+
+    @Volatile
+    var lastConnectError: String? = null
+    private set
 
     private var scope: CoroutineScope? = null
     private var getCurrentQueue: (() -> List<Song>)? = null
@@ -162,54 +168,87 @@ fun refresh() {
     // ------------------------------------------------------------ sessão
 
     fun connect(device: RokuDevice) {
-        val s = scope ?: return
-        s.launch {
-            sessionMutex.withLock {
-                if (_isConnecting.value) return@withLock
-                if (_isSessionActive.value) endSession(transferBack = false, stopTv = true, stopServer = false)
+    val s = scope ?: return
 
-                _isConnecting.value = true
-                _activeDevice.value = device
+    // Guard atômico: só uma tentativa por vez, sem race condition
+    if (!connectInProgress.compareAndSet(false, true)) return
+
+    // Seta SÍNCRONO antes da coroutine pra UI mostrar "Conectando" na hora do clique
+    _isConnecting.value = true
+    _activeDevice.value = device
+    lastConnectError = null
+
+    s.launch {
+        try {
+            sessionMutex.withLock {
+                if (_isSessionActive.value) {
+                    endSession(transferBack = false, stopTv = true, stopServer = false)
+                }
+
                 castStateHolder.setCastConnecting(true)
 
                 when (ecp.isMediaAssistantInstalled(device.baseUrl)) {
-                    null -> return@withLock failConnect(
-                        "Não consegui falar com a ${device.name}. Confira o Wi-Fi e ative " +
-                            "\"Controle por apps móveis\" (Configurações > Sistema > Config. avançadas)."
-                    )
+                    null -> {
+                        lastConnectError =
+                            "Não consegui falar com a ${device.name}. Confira o Wi-Fi e ative " +
+                                "\"Controle por apps móveis\" (Configurações > Sistema > Config. avançadas)."
+                        _isConnecting.value = false
+                        _activeDevice.value = null
+                        castStateHolder.setCastConnecting(false)
+                        return@withLock
+                    }
                     false -> {
                         _needsMediaAssistant.value = device
-                        return@withLock failConnect(
+                        lastConnectError =
                             "Instale o canal gratuito \"Media Assistant\" na ${device.name} para tocar música."
-                        )
+                        _isConnecting.value = false
+                        _activeDevice.value = null
+                        castStateHolder.setCastConnecting(false)
+                        return@withLock
                     }
                     true -> Unit
                 }
 
                 if (!castTransferStateHolder.ensureHttpServerRunning(device.host)) {
-                    return@withLock failConnect("Não consegui iniciar o servidor de mídia para a Roku.")
+                    lastConnectError = "Não consegui iniciar o servidor de mídia para a Roku."
+                    _isConnecting.value = false
+                    _activeDevice.value = null
+                    castStateHolder.setCastConnecting(false)
+                    return@withLock
                 }
 
                 _isSessionActive.value = true
                 castStateHolder.setRemotePlaybackActive(true)
                 castStateHolder.setCastConnecting(false)
-                _isConnecting.value = false
                 onSheetVisible?.invoke()
 
-                // Se já tem música tocando no celular, leva para a Roku.
+                // Transferência da música ANTES de marcar isConnecting=false
                 val local = dualPlayerEngine.masterPlayer
                 val queue = getCurrentQueue?.invoke().orEmpty()
                 val current = playbackStateHolder.stablePlayerState.value.currentSong
                 if (local.isPlaying && queue.isNotEmpty() && current != null) {
                     local.pause()
                     playbackStateHolder.stopProgressUpdates()
-                    if (!playQueueInternal(queue, current, playbackStateHolder.stablePlayerState.value.isShuffleEnabled)) {
+                    if (!playQueueInternal(
+                            queue, current,
+                            playbackStateHolder.stablePlayerState.value.isShuffleEnabled
+                        )
+                    ) {
+                        lastConnectError = "Não consegui transferir a música pra Roku."
                         endSession(transferBack = true, stopTv = true, stopServer = true)
+                        _isConnecting.value = false
+                        return@withLock
                     }
                 }
+
+                _isConnecting.value = false
             }
+        } finally {
+            connectInProgress.set(false)
+            _isConnecting.value = false
         }
     }
+}
 
     fun dismissMediaAssistantPrompt() {
         _needsMediaAssistant.value = null
@@ -223,6 +262,12 @@ fun refresh() {
             }
         }
     }
+    
+    suspend fun disconnectBlocking(transferBack: Boolean = true, stopServer: Boolean = true) {
+    sessionMutex.withLock {
+        endSession(transferBack = transferBack, stopTv = true, stopServer = stopServer)
+    }
+}
 
     // ------------------------------------------------------------ reprodução
 
@@ -402,11 +447,12 @@ fun refresh() {
     }
 
     private fun failConnect(message: String) {
-        _isConnecting.value = false
-        _activeDevice.value = null
-        castStateHolder.setCastConnecting(false)
-        emitError(message)
-    }
+    lastConnectError = message
+    _isConnecting.value = false
+    _activeDevice.value = null
+    castStateHolder.setCastConnecting(false)
+    // SEM emitError — o ViewModel trata via retry loop + popup
+}
 
     private fun emitError(message: String) {
         Timber.tag(TAG).w(message)

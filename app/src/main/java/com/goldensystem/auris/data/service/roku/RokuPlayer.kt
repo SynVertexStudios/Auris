@@ -72,6 +72,7 @@ class RokuPlayer(
     private var lastCommandAt = 0L
     private var awaitingStartSince = 0L
     private var statusAtCommand: RokuMediaStatus? = null
+    private var pollStartAt = 0L
     private var playStateLockUntil = 0L
     private var consecutiveFailures = 0
     private var idleStreak = 0
@@ -287,28 +288,33 @@ suspend fun load(
     // ---------------------------------------------------------------- poll
 
     private fun startPolling() {
-        pollJob?.cancel()
-        pollJob = scope.launch {
-            var prev: RokuMediaStatus? = null
-            var misses = 0
-            while (isActive) {
-                val status = ecp.queryMediaPlayer(baseUrl)
-                if (status == null) {
+    pollJob?.cancel()
+    pollStartAt = SystemClock.elapsedRealtime()
+    pollJob = scope.launch {
+        var prev: RokuMediaStatus? = null
+        var misses = 0
+        while (isActive) {
+            val status = ecp.queryMediaPlayer(baseUrl)
+            if (status == null) {
+                val sinceStart = SystemClock.elapsedRealtime() - pollStartAt
+                // Carência de 15s: durante startup do canal, não conta como falha
+                if (sinceStart > 15_000L) {
                     misses++
                     if (misses >= MAX_POLL_MISSES) {
                         _events.tryEmit(RokuEvent.ConnectionLost)
                         break
                     }
-                } else {
-                    misses = 0
-                    handleStatus(prev, status)
-                    prev = status
-                    lastStatus = status
                 }
-                delay(POLL_MS)
+            } else {
+                misses = 0
+                handleStatus(prev, status)
+                prev = status
+                lastStatus = status
             }
+            delay(POLL_MS)
         }
     }
+}
 
     private suspend fun handleStatus(prev: RokuMediaStatus?, st: RokuMediaStatus) {
         val now = SystemClock.elapsedRealtime()

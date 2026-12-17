@@ -496,21 +496,19 @@ fun CastBottomSheet(
             }
         )
     }
-    // --- POPUP DE ERRO DE CONEXÃO COM RETRY ---
+// --- POPUP DE ERRO DE CONEXÃO COM RETRY ---
 val connectionError by playerViewModel.connectionError.collectAsStateWithLifecycle()
 
 connectionError?.let { error ->
     AlertDialog(
         onDismissRequest = { playerViewModel.dismissConnectionError() },
-        title = { 
+        title = {
             Text(
-                text = "Erro de Conexão", 
+                text = "Erro de Conexão",
                 fontWeight = FontWeight.Bold
-            ) 
+            )
         },
-        text = { 
-            Text(text = error.message) 
-        },
+        text = { Text(error.message) },
         confirmButton = {
             TextButton(
                 onClick = {
@@ -522,9 +520,7 @@ connectionError?.let { error ->
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = { playerViewModel.dismissConnectionError() }
-            ) {
+            TextButton(onClick = { playerViewModel.dismissConnectionError() }) {
                 Text("Cancelar")
             }
         }
