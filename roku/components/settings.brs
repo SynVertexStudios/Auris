@@ -1,3 +1,14 @@
+' -----------------------------------------------------------------------------
+' Auris Roku Channel — modified file
+'
+' This file was modified from the original "Media Assistant" source:
+'   Copyright 2025 Joseph Friend (Medieval Apple)
+'   Licensed under the Apache License, Version 2.0
+'   https://github.com/MedievalApple/Media-Assistant
+'
+' Modifications Copyright 2025 Goldensystem Studios
+' Distributed under the Apache License, Version 2.0 (see LICENSE file).
+' -----------------------------------------------------------------------------
 function init()
     print "Creating Settings Menu"
 

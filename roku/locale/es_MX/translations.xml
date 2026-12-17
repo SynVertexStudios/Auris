@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="es-MX" datatype="plaintext" original="auris-roku">
+    <body>
+      <trans-unit id="0">
+        <source>About</source>
+        <target>Acerca de</target>
+      </trans-unit>
+      <trans-unit id="1">
+        <source>Action Error: Actions can only be used if media is already playing</source>
+        <target>Error de acción: las acciones solo se pueden usar si ya se está reproduciendo contenido</target>
+      </trans-unit>
+      <trans-unit id="2">
+        <source>Allow screen saver</source>
+        <target>Permitir salvapantallas</target>
+      </trans-unit>
+      <trans-unit id="3">
+        <source>Ambient glow</source>
+        <target>Brillo ambiental</target>
+      </trans-unit>
+      <trans-unit id="4">
+        <source>Animated progress wave</source>
+        <target>Onda de progreso animada</target>
+      </trans-unit>
+      <trans-unit id="5">
+        <source>Aurora Glass interface and Auris integration.</source>
+        <target>Interfaz Aurora Glass e integración con Auris.</target>
+      </trans-unit>
+      <trans-unit id="6">
+        <source>Buffering</source>
+        <target>Cargando</target>
+      </trans-unit>
+      <trans-unit id="7">
+        <source>Changes apply right away.</source>
+        <target>Los cambios se aplican al instante.</target>
+      </trans-unit>
+      <trans-unit id="8">
+        <source>Deeplink Error: An internal error has occurred while processing that Deeplink!</source>
+        <target>Error de enlace: se produjo un error interno al procesar ese enlace.</target>
+      </trans-unit>
+      <trans-unit id="9">
+        <source>Deeplink Error: The request didn't contain valid data</source>
+        <target>Error de enlace: la solicitud no contenía datos válidos</target>
+      </trans-unit>
+      <trans-unit id="10">
+        <source>Display the album above the song title</source>
+        <target>Muestra el álbum sobre el título de la canción</target>
+      </trans-unit>
+      <trans-unit id="11">
+        <source>FLAC, MP3 or AAC badge next to the time</source>
+        <target>Etiqueta FLAC, MP3 o AAC junto al tiempo</target>
+      </trans-unit>
+      <trans-unit id="12">
+        <source>Let the TV dim while music plays</source>
+        <target>Deja que la TV se atenúe mientras suena la música</target>
+      </trans-unit>
+      <trans-unit id="13">
+        <source>Live</source>
+        <target>En vivo</target>
+      </trans-unit>
+      <trans-unit id="14">
+        <source>Media Queue Error: There was an issue processing the queued media</source>
+        <target>Error de cola: hubo un problema al procesar el contenido en cola</target>
+      </trans-unit>
+      <trans-unit id="15">
+        <source>Media Type Error: Metadata can only be used if media is already playing</source>
+        <target>Error de tipo: los metadatos solo se pueden usar si ya se está reproduciendo contenido</target>
+      </trans-unit>
+      <trans-unit id="16">
+        <source>Media Type Error: The Media Type provided is unknown</source>
+        <target>Error de tipo: el tipo de contenido indicado es desconocido</target>
+      </trans-unit>
+      <trans-unit id="17">
+        <source>Media URL Error: There was no media URL provided</source>
+        <target>Error de URL: no se indicó ninguna URL de contenido</target>
+      </trans-unit>
+      <trans-unit id="18">
+        <source>OK to change  -  Back to close</source>
+        <target>OK para cambiar  -  Atrás para cerrar</target>
+      </trans-unit>
+      <trans-unit id="19">
+        <source>Open ^0 on your phone</source>
+        <target>Abre ^0 en tu celular</target>
+      </trans-unit>
+      <trans-unit id="20">
+        <source>Paused</source>
+        <target>En pausa</target>
+      </trans-unit>
+      <trans-unit id="21">
+        <source>Pick a song and enjoy</source>
+        <target>Elige una canción y disfruta</target>
+      </trans-unit>
+      <trans-unit id="22">
+        <source>Playback Error</source>
+        <target>Error de reproducción</target>
+      </trans-unit>
+      <trans-unit id="23">
+        <source>Playing</source>
+        <target>Reproduciendo</target>
+      </trans-unit>
+      <trans-unit id="24">
+        <source>Ready to play</source>
+        <target>Listo para reproducir</target>
+      </trans-unit>
+      <trans-unit id="25">
+        <source>Settings</source>
+        <target>Configuración</target>
+      </trans-unit>
+      <trans-unit id="26">
+        <source>Show album name</source>
+        <target>Mostrar nombre del álbum</target>
+      </trans-unit>
+      <trans-unit id="27">
+        <source>Show audio format</source>
+        <target>Mostrar formato de audio</target>
+      </trans-unit>
+      <trans-unit id="28">
+        <source>Tap the cast button and choose this TV</source>
+        <target>Toca el botón de transmitir y elige esta TV</target>
+      </trans-unit>
+      <trans-unit id="29">
+        <source>This TV: ^0</source>
+        <target>Esta TV: ^0</target>
+      </trans-unit>
+      <trans-unit id="30">
+        <source>This TV: ^0 - ^1</source>
+        <target>Esta TV: ^0 - ^1</target>
+      </trans-unit>
+      <trans-unit id="31">
+        <source>This channel is a modified version of Media Assistant.</source>
+        <target>Este canal es una versión modificada de Media Assistant.</target>
+      </trans-unit>
+      <trans-unit id="32">
+        <source>Tint the background with the album art</source>
+        <target>Tiñe el fondo con los colores de la portada</target>
+      </trans-unit>
+      <trans-unit id="33">
+        <source>Turn off if the animation feels slow</source>
+        <target>Desactívalo si la animación va lenta</target>
+      </trans-unit>
+      <trans-unit id="34">
+        <source>Unknown Artist</source>
+        <target>Artista desconocido</target>
+      </trans-unit>
+      <trans-unit id="35">
+        <source>Unknown Song</source>
+        <target>Canción desconocida</target>
+      </trans-unit>
+      <trans-unit id="36">
+        <source>Unknown Video</source>
+        <target>Video desconocido</target>
+      </trans-unit>
+      <trans-unit id="37">
+        <source>Up/Down to scroll</source>
+        <target>Arriba/Abajo para desplazar</target>
+      </trans-unit>
+      <trans-unit id="38">
+        <source>Up/Down to scroll  -  Back to close</source>
+        <target>Arriba/Abajo para desplazar  -  Atrás para cerrar</target>
+      </trans-unit>
+      <trans-unit id="39">
+        <source>Version, licenses and credits</source>
+        <target>Versión, licencias y créditos</target>
+      </trans-unit>
+      <trans-unit id="40">
+        <source>Waiting for connection</source>
+        <target>Esperando conexión</target>
+      </trans-unit>
+      <trans-unit id="41">
+        <source>Your phone and this TV need to be on the same Wi-Fi network.</source>
+        <target>El celular y esta TV deben estar en la misma red Wi-Fi.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

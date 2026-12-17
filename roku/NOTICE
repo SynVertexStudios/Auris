@@ -1,0 +1,26 @@
+Auris Roku Channel
+Copyright 2025 Goldensystem Studios
+
+This product is a derivative work of Media Assistant.
+
+Original work:
+  Media Assistant
+  Copyright 2025 Joseph Friend (Medieval Apple)
+  Licensed under the Apache License, Version 2.0
+  Source: https://github.com/MedievalApple/Media-Assistant
+
+Modifications made in this derivative work:
+  - Rebranding to "Auris"
+  - Redesigned user interface ("Aurora Glass" layout)
+  - Support for synchronized and plain lyrics via LRC
+  - Added playStart / start position support
+  - Forced AAC transcoding for Roku playback
+  - Reworked error handling and retry logic
+  - Removed Media Assistant branding assets
+
+Third-party assets:
+
+  M PLUS Rounded 1c font
+  Designed by Coji Morishita, M+ Fonts Project
+  Licensed under the SIL Open Font License, Version 1.1
+  https://openfontlicense.org

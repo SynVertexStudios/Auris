@@ -1,31 +1,50 @@
 <?xml version="1.0" encoding="utf-8" ?>
 
-<component name="about" extends="StandardDialog" initialFocus="buttonArea" >
+<!--
+  Auris Roku — About dialog
+
+  Auris Roku is a modified and customized derivative project based on
+  Media Assistant, originally developed by Joseph Friend (Medieval Apple).
+
+  Original Media Assistant source:
+    Copyright 2025 Joseph Friend (Medieval Apple)
+    Licensed under the Apache License, Version 2.0
+    https://github.com/MedievalApple/Media-Assistant
+
+  Auris Roku modifications and original contributions:
+    Copyright 2025 Syn Vertex Studios
+
+  Third-party components remain subject to their respective licenses.
+-->
+
+<component name="about" extends="StandardDialog" initialFocus="buttonArea">
 
     <children>
-        <StdDlgTitleArea primaryTitle="About" />
+        <StdDlgTitleArea primaryTitle="About Auris Roku" />
         <StdDlgContentArea>
-            <StdDlgTextItem text="Media Assistant: Copyright 2025 Joseph Friend" />
+            <StdDlgTextItem text="Auris Roku: Music receiver for the Auris mobile app" />
 
-            <StdDlgTextItem namedTextStyle="bold" text="Links:" />
-            <StdDlgTextItem text="Website:" />
-            <StdDlgTextItem text="https://medievalapple.net/Media-Assistant" />
-            <StdDlgTextItem text="Github:" />
+            <StdDlgTextItem namedTextStyle="bold" text="Auris Roku:" />
+            <StdDlgTextItem namedTextStyle="secondary" text="Modifications and original contributions Copyright 2025 Syn Vertex Studios" />
+
+            <StdDlgTextItem namedTextStyle="bold" text="Original project:" />
+            <StdDlgTextItem text="Media Assistant: Copyright 2025 Joseph Friend (Medieval Apple)" />
+            <StdDlgTextItem namedTextStyle="secondary" text="Licensed under the Apache License, Version 2.0." />
             <StdDlgTextItem text="https://github.com/MedievalApple/Media-Assistant" />
 
-            <StdDlgTextItem namedTextStyle="bold" text=" " />
-
-            <StdDlgTextItem namedTextStyle="bold" text="Copyright:" />
-
-            <StdDlgTextItem text="Media Assistant:" />
-            <StdDlgTextItem namedTextStyle="secondary" text="Copyright 2025 Joseph Friend" />
-            <StdDlgTextItem namedTextStyle="secondary" text="Licensed under the Apache License, Version 2.0 (the &quot;License&quot;); you may not use this file except in compliance with the License. You may obtain a copy of the License at" />
-            <StdDlgTextItem namedTextStyle="secondary" text="http://www.apache.org/licenses/LICENSE-2.0" />
-            <StdDlgTextItem namedTextStyle="secondary" text="Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an &quot;AS IS&quot; BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License." />
-
+            <StdDlgTextItem namedTextStyle="bold" text="Third-party components:" />
             <StdDlgTextItem text="M PLUS Rounded 1c:" />
-            <StdDlgTextItem namedTextStyle="secondary" text="Designed by Coji Morishita, M+ Fonts Project" />
-            <StdDlgTextItem namedTextStyle="secondary" text="This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org" />
+            <StdDlgTextItem namedTextStyle="secondary" text="Designed by Coji Morishita, M+ Fonts Project." />
+            <StdDlgTextItem namedTextStyle="secondary" text="Licensed under the SIL Open Font License, Version 1.1." />
+            <StdDlgTextItem text="https://openfontlicense.org" />
+
+            <StdDlgTextItem namedTextStyle="bold" text="Links:" />
+            <StdDlgTextItem text="Syn Vertex Studios — Auris website:" />
+            <StdDlgTextItem text="https://synvertexstudios.github.io/Auris-website/" />
+            <StdDlgTextItem text="Support:" />
+            <StdDlgTextItem text="https://synvertexstudios.github.io/Auris-website/data/support.html" />
+            <StdDlgTextItem text="Apache License, Version 2.0:" />
+            <StdDlgTextItem text="https://www.apache.org/licenses/LICENSE-2.0" />
         </StdDlgContentArea>
         <StdDlgButtonArea id="buttonArea">
             <StdDlgButton text="Close" />

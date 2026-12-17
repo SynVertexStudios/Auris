@@ -1,3 +1,14 @@
+<!--
+  Auris Roku Channel — modified file
+
+  This file was modified from the original "Media Assistant" source:
+    Copyright 2025 Joseph Friend (Medieval Apple)
+    Licensed under the Apache License, Version 2.0
+    https://github.com/MedievalApple/Media-Assistant
+
+  Modifications Copyright 2025 Goldensystem Studios
+  Distributed under the Apache License, Version 2.0 (see LICENSE file).
+-->
 <?xml version = "1.0" encoding = "utf-8" ?> 
 
 <component name = "MediaPlayer" extends = "Scene" >
@@ -241,6 +252,65 @@
 
                 <GlassPill id="StatePill" translation="[540, 370]" />
 
+                <!-- ============ LETRAS (Caso B: sincronizada / Caso C: texto puro) ============
+                     Viewport 612x308 em (540,214), recortada por clippingRect (definido no BrightScript).
+                     7 "slots" reaproveitados: o slot 3 é a linha atual (sincronizada) e o slot 1 é o topo (texto puro). -->
+                <Group id="LyricsViewport" translation="[0, 0]" visible="false">
+                    <Group id="LyricsList" translation="[0, 0]">
+                        <Group id="LyricSlot0" translation="[540, 152]" visible="false">
+                            <Poster id="LyricBg0" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt0" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                        <Group id="LyricSlot1" translation="[540, 214]" visible="false">
+                            <Poster id="LyricBg1" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt1" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                        <Group id="LyricSlot2" translation="[540, 276]" visible="false">
+                            <Poster id="LyricBg2" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt2" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                        <Group id="LyricSlot3" translation="[540, 338]" visible="false">
+                            <Poster id="LyricBg3" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt3" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                        <Group id="LyricSlot4" translation="[540, 400]" visible="false">
+                            <Poster id="LyricBg4" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt4" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                        <Group id="LyricSlot5" translation="[540, 462]" visible="false">
+                            <Poster id="LyricBg5" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt5" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                        <Group id="LyricSlot6" translation="[540, 524]" visible="false">
+                            <Poster id="LyricBg6" uri="pkg:/images/ag_lyric_card.png" width="612" height="56" translation="[0, 0]" />
+                            <Label id="LyricTxt6" translation="[24, 0]" width="564" height="56" vertAlign="center" wrap="true" numLines="2" color="0xDCEBFFFF">
+                                <Font role = "font" uri = "pkg:/fonts/MPLUSRounded1c/MPLUSRounded1c-Medium.ttf" size = "22" />
+                            </Label>
+                        </Group>
+                    </Group>
+                </Group>
+
+                <!-- Indicador de rolagem (só no texto puro) -->
+                <Group id="LyricsScroll" translation="[0, 0]" visible="false">
+                    <Rectangle id="LyricTrack" translation="[1166, 214]" width="4" height="308" color="0xFFFFFF26" />
+                    <Rectangle id="LyricThumb" translation="[1166, 214]" width="4" height="60" color="0x70E4FFFF" />
+                </Group>
+
+                <!-- Dica "Cima/Baixo para rolar" (só no texto puro) -->
+                <GlassPill id="LyricsHint" translation="[900, 108]" />
+
                 <!-- Barra de progresso ondulada: 3 ondas recortadas por clippingRect (definido no BrightScript) -->
                 <Group id="WaveInactiveClip" translation="[0, 0]">
                     <Poster
@@ -320,6 +390,21 @@
                         fieldToInterp="WaveLive.translation"
                         key="[0.0, 1.0]"
                         keyValue="[[128, 530], [80, 530]]" />
+                </Animation>
+
+                <!-- Sincronia mais fina que 1 s (só roda no Caso B) -->
+                <Timer id="LyricTimer" duration="0.3" repeat="true" />
+
+                <!-- Os cards deslizam 1 linha: o BrightScript põe o deslocamento inicial em keyValue -->
+                <Animation
+                    id="LyricAnim"
+                    duration="0.28"
+                    easeFunction="outQuad">
+                    <Vector2DFieldInterpolator
+                        id="LyricInterp"
+                        fieldToInterp="LyricsList.translation"
+                        key="[0.0, 1.0]"
+                        keyValue="[[0, 0], [0, 0]]" />
                 </Animation>
             </Group>
 

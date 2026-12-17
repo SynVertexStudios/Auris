@@ -1,123 +1,175 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-<file source-language="en-US" target-language="en-US" >
-<body>
-  <trans-unit id="0">
-    <source>Launch media using a Deeplink request, or with a supported app.</source>
-    <target>Launch media using a Deeplink request, or with a supported app.</target>
-  </trans-unit>
-  <trans-unit id="1">
-    <source>Unknown Album</source>
-    <target>Unknown Album</target>
-  </trans-unit>
-  <trans-unit id="2">
-    <source>Unknown Song</source>
-    <target>Unknown Song</target>
-  </trans-unit>
-  <trans-unit id="3">
-    <source>Unknown Artist</source>
-    <target>Unknown Artist</target>
-  </trans-unit>
-  <trans-unit id="4">
-    <source>Unknown Video</source>
-    <target>Unknown Video</target>
-  </trans-unit>
-  <trans-unit id="5">
-    <source>Live</source>
-    <target>Live</target>
-  </trans-unit>
-  <trans-unit id="6">
-    <source>Settings</source>
-    <target>Settings</target>
-  </trans-unit>
-  <trans-unit id="7">
-    <source>These settings only affect the music player</source>
-    <target>These settings only affect the music player</target>
-  </trans-unit>
-  <trans-unit id="8">
-    <source>Album Art Background</source>
-    <target>Album Art Background</target>
-  </trans-unit>
-  <trans-unit id="9">
-    <source>Show Album Name If Available</source>
-    <target>Show Album Name If Available</target>
-  </trans-unit>
-  <trans-unit id="10">
-    <source>Enable Screen Saver During Playback</source>
-    <target>Enable Screen Saver During Playback</target>
-  </trans-unit>
-  <trans-unit id="11">
-    <source>Note: Settings will take effect next song</source>
-    <target>Note: Settings will take effect next song</target>
-  </trans-unit>
-  <trans-unit id="12">
-    <source>Close</source>
-    <target>Close</target>
-  </trans-unit>
-  <trans-unit id="13">
-    <source>Deeplink Error: An internal error has occurred while processing that Deeplink!</source>
-    <target>Deeplink Error: An internal error has occurred while processing that Deeplink!</target>
-  </trans-unit>
-  <trans-unit id="14">
-    <source>Media Type Error: Metadata can only be used if media is already playing</source>
-    <target>Media Type Error: Metadata can only be used if media is already playing</target>
-  </trans-unit>
-  <trans-unit id="15">
-    <source>Action Error: Actions can only be used if media is already playing</source>
-    <target>Action Error: Actions can only be used if media is already playing</target>
-  </trans-unit>
-  <trans-unit id="16">
-    <source>Media Queue Error: There was an issue processing the queued media</source>
-    <target>Media Queue Error: There was an issue processing the queued media</target>
-  </trans-unit>
-  <trans-unit id="17">
-    <source>Media URL Error: There was no media URL provided</source>
-    <target>Media URL Error: There was no media URL provided</target>
-  </trans-unit>
-  <trans-unit id="18">
-    <source>Media Type Error: The Media Type provided is unknown</source>
-    <target>Media Type Error: The Media Type provided is unknown</target>
-  </trans-unit>
-  <trans-unit id="19">
-    <source>Deeplink Error: The request didn't contain valid data</source>
-    <target>Deeplink Error: The request didn't contain valid data</target>
-  </trans-unit>
-  <trans-unit id="20">
-    <source>Scan to learn more</source>
-    <target>Scan to learn more</target>
-  </trans-unit>
-  <trans-unit id="21">
-    <source>Or go to medievalapple.net/ma-setup</source>
-    <target>Or go to medievalapple.net/ma-setup</target>
-  </trans-unit>
-  <trans-unit id="22">
-    <source>Welcome to Media Assistant!</source>
-    <target>Welcome to Media Assistant!</target>
-  </trans-unit>
-  <trans-unit id="23">
-    <source>To learn how to setup supported apps or how to use the developer API, please scan the code.</source>
-    <target>To learn how to setup supported apps or how to use the developer API, please scan the code.</target>
-  </trans-unit>
-  <trans-unit id="24">
-    <source>| About</source>
-    <target>| About</target>
-  </trans-unit>
-  <trans-unit id="25">
-    <source>About</source>
-    <target>About</target>
-  </trans-unit>
-  <trans-unit id="26">
-    <source>Links:</source>
-    <target>Links:</target>
-  </trans-unit>
-  <trans-unit id="27">
-    <source>Website:</source>
-    <target>Website:</target>
-  </trans-unit>
-  <trans-unit id="28">
-    <source>Copyright:</source>
-    <target>Copyright:</target>
-  </trans-unit>
-</body>
-</file>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="en-US" datatype="plaintext" original="auris-roku">
+    <body>
+      <trans-unit id="0">
+        <source>About</source>
+        <target>About</target>
+      </trans-unit>
+      <trans-unit id="1">
+        <source>Action Error: Actions can only be used if media is already playing</source>
+        <target>Action Error: Actions can only be used if media is already playing</target>
+      </trans-unit>
+      <trans-unit id="2">
+        <source>Allow screen saver</source>
+        <target>Allow screen saver</target>
+      </trans-unit>
+      <trans-unit id="3">
+        <source>Ambient glow</source>
+        <target>Ambient glow</target>
+      </trans-unit>
+      <trans-unit id="4">
+        <source>Animated progress wave</source>
+        <target>Animated progress wave</target>
+      </trans-unit>
+      <trans-unit id="5">
+        <source>Aurora Glass interface and Auris integration.</source>
+        <target>Aurora Glass interface and Auris integration.</target>
+      </trans-unit>
+      <trans-unit id="6">
+        <source>Buffering</source>
+        <target>Buffering</target>
+      </trans-unit>
+      <trans-unit id="7">
+        <source>Changes apply right away.</source>
+        <target>Changes apply right away.</target>
+      </trans-unit>
+      <trans-unit id="8">
+        <source>Deeplink Error: An internal error has occurred while processing that Deeplink!</source>
+        <target>Deeplink Error: An internal error has occurred while processing that Deeplink!</target>
+      </trans-unit>
+      <trans-unit id="9">
+        <source>Deeplink Error: The request didn't contain valid data</source>
+        <target>Deeplink Error: The request didn't contain valid data</target>
+      </trans-unit>
+      <trans-unit id="10">
+        <source>Display the album above the song title</source>
+        <target>Display the album above the song title</target>
+      </trans-unit>
+      <trans-unit id="11">
+        <source>FLAC, MP3 or AAC badge next to the time</source>
+        <target>FLAC, MP3 or AAC badge next to the time</target>
+      </trans-unit>
+      <trans-unit id="12">
+        <source>Let the TV dim while music plays</source>
+        <target>Let the TV dim while music plays</target>
+      </trans-unit>
+      <trans-unit id="13">
+        <source>Live</source>
+        <target>Live</target>
+      </trans-unit>
+      <trans-unit id="14">
+        <source>Media Queue Error: There was an issue processing the queued media</source>
+        <target>Media Queue Error: There was an issue processing the queued media</target>
+      </trans-unit>
+      <trans-unit id="15">
+        <source>Media Type Error: Metadata can only be used if media is already playing</source>
+        <target>Media Type Error: Metadata can only be used if media is already playing</target>
+      </trans-unit>
+      <trans-unit id="16">
+        <source>Media Type Error: The Media Type provided is unknown</source>
+        <target>Media Type Error: The Media Type provided is unknown</target>
+      </trans-unit>
+      <trans-unit id="17">
+        <source>Media URL Error: There was no media URL provided</source>
+        <target>Media URL Error: There was no media URL provided</target>
+      </trans-unit>
+      <trans-unit id="18">
+        <source>OK to change  -  Back to close</source>
+        <target>OK to change  -  Back to close</target>
+      </trans-unit>
+      <trans-unit id="19">
+        <source>Open ^0 on your phone</source>
+        <target>Open ^0 on your phone</target>
+      </trans-unit>
+      <trans-unit id="20">
+        <source>Paused</source>
+        <target>Paused</target>
+      </trans-unit>
+      <trans-unit id="21">
+        <source>Pick a song and enjoy</source>
+        <target>Pick a song and enjoy</target>
+      </trans-unit>
+      <trans-unit id="22">
+        <source>Playback Error</source>
+        <target>Playback Error</target>
+      </trans-unit>
+      <trans-unit id="23">
+        <source>Playing</source>
+        <target>Playing</target>
+      </trans-unit>
+      <trans-unit id="24">
+        <source>Ready to play</source>
+        <target>Ready to play</target>
+      </trans-unit>
+      <trans-unit id="25">
+        <source>Settings</source>
+        <target>Settings</target>
+      </trans-unit>
+      <trans-unit id="26">
+        <source>Show album name</source>
+        <target>Show album name</target>
+      </trans-unit>
+      <trans-unit id="27">
+        <source>Show audio format</source>
+        <target>Show audio format</target>
+      </trans-unit>
+      <trans-unit id="28">
+        <source>Tap the cast button and choose this TV</source>
+        <target>Tap the cast button and choose this TV</target>
+      </trans-unit>
+      <trans-unit id="29">
+        <source>This TV: ^0</source>
+        <target>This TV: ^0</target>
+      </trans-unit>
+      <trans-unit id="30">
+        <source>This TV: ^0 - ^1</source>
+        <target>This TV: ^0 - ^1</target>
+      </trans-unit>
+      <trans-unit id="31">
+        <source>This channel is a modified version of Media Assistant.</source>
+        <target>This channel is a modified version of Media Assistant.</target>
+      </trans-unit>
+      <trans-unit id="32">
+        <source>Tint the background with the album art</source>
+        <target>Tint the background with the album art</target>
+      </trans-unit>
+      <trans-unit id="33">
+        <source>Turn off if the animation feels slow</source>
+        <target>Turn off if the animation feels slow</target>
+      </trans-unit>
+      <trans-unit id="34">
+        <source>Unknown Artist</source>
+        <target>Unknown Artist</target>
+      </trans-unit>
+      <trans-unit id="35">
+        <source>Unknown Song</source>
+        <target>Unknown Song</target>
+      </trans-unit>
+      <trans-unit id="36">
+        <source>Unknown Video</source>
+        <target>Unknown Video</target>
+      </trans-unit>
+      <trans-unit id="37">
+        <source>Up/Down to scroll</source>
+        <target>Up/Down to scroll</target>
+      </trans-unit>
+      <trans-unit id="38">
+        <source>Up/Down to scroll  -  Back to close</source>
+        <target>Up/Down to scroll  -  Back to close</target>
+      </trans-unit>
+      <trans-unit id="39">
+        <source>Version, licenses and credits</source>
+        <target>Version, licenses and credits</target>
+      </trans-unit>
+      <trans-unit id="40">
+        <source>Waiting for connection</source>
+        <target>Waiting for connection</target>
+      </trans-unit>
+      <trans-unit id="41">
+        <source>Your phone and this TV need to be on the same Wi-Fi network.</source>
+        <target>Your phone and this TV need to be on the same Wi-Fi network.</target>
+      </trans-unit>
+    </body>
+  </file>
 </xliff>

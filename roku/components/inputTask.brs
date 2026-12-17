@@ -1,3 +1,14 @@
+' -----------------------------------------------------------------------------
+' Auris Roku Channel — modified file
+'
+' This file was modified from the original "Media Assistant" source:
+'   Copyright 2025 Joseph Friend (Medieval Apple)
+'   Licensed under the Apache License, Version 2.0
+'   https://github.com/MedievalApple/Media-Assistant
+'
+' Modifications Copyright 2025 Goldensystem Studios
+' Distributed under the Apache License, Version 2.0 (see LICENSE file).
+' -----------------------------------------------------------------------------
 Sub Init()
     m.top.functionName = "listenInput"
 End Sub
@@ -28,6 +39,7 @@ function ListenInput()
                     albumArt: check("", inputData.albumArt)
                     songFormat: check("", inputData.songFormat)
                     origFormat: check("", inputData.origFormat) ' NOVO AQUI
+                    lyricsUrl: check("", inputData.lyricsUrl) ' NOVO: letras (LRC ou texto puro)
                     videoFormat: check("", inputData.videoFormat)
                     videoSubs: check("", inputData.videoSubs)
                     timeOffset: strToInt(inputData.timeOffset)

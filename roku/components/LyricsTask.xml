@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!-- Baixa o texto da letra (lyricsUrl) fora da thread da interface. Resultado em "result": { token, ok, text } -->
+<component name="LyricsTask" extends="Task">
+
+    <interface>
+        <field id="url" type="string" />
+        <!-- identifica o pedido: a cena ignora respostas de músicas que já passaram -->
+        <field id="token" type="integer" value="0" />
+        <field id="result" type="assocarray" />
+    </interface>
+
+    <script type="text/brightscript" uri="pkg:/components/LyricsTask.brs" />
+
+</component>

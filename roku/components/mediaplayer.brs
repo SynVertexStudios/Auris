@@ -1,3 +1,14 @@
+' -----------------------------------------------------------------------------
+' Auris Roku Channel — modified file
+'
+' This file was modified from the original "Media Assistant" source:
+'   Copyright 2025 Joseph Friend (Medieval Apple)
+'   Licensed under the Apache License, Version 2.0
+'   https://github.com/MedievalApple/Media-Assistant
+'
+' Modifications Copyright 2025 Goldensystem Studios
+' Distributed under the Apache License, Version 2.0 (see LICENSE file).
+' -----------------------------------------------------------------------------
 sub init()
     m.top.backgroundURI = "pkg:/images/background.png"
 
@@ -52,6 +63,7 @@ sub init()
     barRect = { x: m.barX, y: m.barY, width: m.barWidth, height: m.barHeight }
     m.waveInactiveClip.clippingRect = barRect
     m.waveLiveClip.clippingRect = barRect
+    InitLyrics()
     SetProgress(0)
     Relayout()
 
@@ -209,6 +221,10 @@ sub updateMetadata(deeplink)
     if (deeplink.isLive <> Invalid)
         m.parsedDeeplink.isLive = deeplink.isLive
     end if
+
+    ' letras: se a URL mudou (ou chegou só agora), busca
+    newLyricsUrl = LyricsUrlOf(deeplink)
+    if (newLyricsUrl <> "" and newLyricsUrl <> m.lyricsUrl) then RequestLyrics(newLyricsUrl)
 end sub
 
 sub playaudio()
@@ -268,6 +284,9 @@ sub playaudio()
     end if
     m.video.visible = false
     m.video.setFocus(true)
+
+    ' Letras: começa no Caso A (tela de sempre) e só muda se a letra chegar e for válida
+    RequestLyrics(LyricsUrlOf(m.parsedDeeplink))
 end sub
 
 ' Brilho ambiente: capa reduzida (loadWidth/loadHeight no XML) esticada atrás do card
@@ -337,6 +356,15 @@ end sub
 
 ' Empilha álbum / título / artista / status e centraliza na altura da capa (y 120..480)
 sub Relayout()
+    ' Casos B/C (letras): artista e álbum somem, o título sobe e o estado vai para cima dele
+    if (m.lyricsMode <> "none")
+        m.albumname.visible = false
+        m.artistname.visible = false
+        m.songname.translation = [540, 150]
+        if (m.statepill.visible) then m.statepill.translation = [540, 108]
+        return
+    end if
+
     blocks = []
     if (m.albumname.visible) then blocks.push({ node: m.albumname, h: 36, gap: 18 })
     blocks.push({ node: m.songname, h: 58, gap: 4 })
@@ -425,6 +453,14 @@ sub playvideo()
 end sub
 
 sub trackvideoprogress()
+    if (m.lyricsMode = "synced")
+        TRY
+            UpdateLyricsSync(CurrentLyricPos())
+        CATCH e
+            print("lyrics sync failed")
+        END TRY
+    end if
+
     TRY
         if (m.video.state = "playing" or m.video.state = "paused")
             if (m.parsedDeeplink.isLive = true and m.parsedDeeplink.isLive <> Invalid)
@@ -569,6 +605,15 @@ end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if press then
         if (m.overrideControls = true)
+            if (m.lyricsMode = "plain")
+                if (key = "up")
+                    ScrollLyrics(-1)
+                    return true
+                else if (key = "down")
+                    ScrollLyrics(1)
+                    return true
+                end if
+            end if
             if key = "play"
                 if (m.video.state = "playing")
                     m.video.control = "pause"
@@ -752,10 +797,385 @@ end sub
 
 sub restoreFocus()
     if (m.overrideControls = true or m.video.visible = true)
-        m.video.setFocus(true)
+        FocusPlayer()
     elseif (m.landingpage.visible = true)
         m.top.setFocus(true)
     else
         m.debuglabel.setFocus(true)
     end if
+end sub
+
+' ================================================================ LETRAS (lyricsUrl)
+'
+' Caso A: sem letra / erro de rede  -> a tela fica exatamente como antes (m.lyricsMode = "none")
+' Caso B: letra sincronizada (LRC)  -> m.lyricsMode = "synced": cards rolam sozinhos com a música
+' Caso C: letra em texto puro       -> m.lyricsMode = "plain":  rolagem manual com Cima/Baixo
+
+sub InitLyrics()
+    m.lyricsMode = "none"
+    m.lyrics = Invalid        ' { mode, lines: [ { t: segundos, s: texto } ] }
+    m.lyricsCursor = 0        ' synced: índice da linha atual (-1 = antes da 1ª) | plain: índice da linha do topo
+    m.lyricsAnchor = 3        ' slot em que o cursor aparece (synced = 3, centro | plain = 1, topo)
+    m.lyricsToken = 0
+    m.lyricsUrl = ""
+    m.lyricsCacheUrl = ""
+    m.lyricsCache = Invalid
+    m.lyricsTask = Invalid
+    m.lyricsLead = 0.2        ' mostra a linha 0,2 s antes (compensa a animação)
+    m.lyricSlotH = 62         ' altura do card (56) + espaço (6)
+
+    m.lyricViewport = m.top.findNode("LyricsViewport")
+    m.lyricList = m.top.findNode("LyricsList")
+    m.lyricScroll = m.top.findNode("LyricsScroll")
+    m.lyricThumb = m.top.findNode("LyricThumb")
+    m.lyricHint = m.top.findNode("LyricsHint")
+    m.lyricTimer = m.top.findNode("LyricTimer")
+    m.lyricAnim = m.top.findNode("LyricAnim")
+    m.lyricInterp = m.top.findNode("LyricInterp")
+
+    m.lyricViewport.clippingRect = { x: 540, y: 214, width: 612, height: 308 }
+    m.lyricTimer.observeField("fire", "onLyricTimer")
+
+    m.lyricSlots = []
+    for k = 0 to 6
+        m.lyricSlots.push({
+            group: m.top.findNode("LyricSlot" + k.toStr()),
+            bg: m.top.findNode("LyricBg" + k.toStr()),
+            txt: m.top.findNode("LyricTxt" + k.toStr()),
+            active: false
+        })
+    end for
+end sub
+
+function LyricsUrlOf(dl as Object) as String
+    if (dl <> Invalid)
+        if (dl.lyricsUrl <> Invalid and dl.lyricsUrl <> "") then return dl.lyricsUrl
+    end if
+    return ""
+end function
+
+' Sempre volta ao Caso A primeiro; só muda se a letra chegar e for válida.
+sub RequestLyrics(url as String)
+    m.lyricsToken = m.lyricsToken + 1
+
+    ' mesma música tocando de novo (repetir faixa): reaproveita sem baixar
+    if (url <> "" and url = m.lyricsCacheUrl and m.lyricsCache <> Invalid)
+        m.lyricsUrl = url
+        EnterLyricsMode(m.lyricsCache)
+        return
+    end if
+
+    ExitLyricsMode()
+    m.lyricsUrl = url
+    if (url = "") then return
+
+    if (m.lyricsTask <> Invalid)
+        m.lyricsTask.unobserveField("result")
+        m.lyricsTask.control = "STOP"
+    end if
+    task = CreateObject("roSGNode", "LyricsTask")
+    task.token = m.lyricsToken
+    task.url = url
+    task.observeField("result", "onLyricsResult")
+    m.lyricsTask = task
+    task.control = "RUN"
+end sub
+
+sub onLyricsResult(msg)
+    r = msg.getData()
+    if (r = Invalid) then return
+    if (r.token <> m.lyricsToken) then return   ' resposta de uma música que já passou
+    if (r.ok <> true) then return               ' falha de rede/HTTP: fica no Caso A
+
+    TRY
+        parsed = ParseLyrics(r.text)
+    CATCH e
+        print("lyrics parse failed")
+        return
+    END TRY
+    if (parsed.mode = "none") then return       ' arquivo vazio/ilegível: Caso A
+
+    m.lyricsCacheUrl = m.lyricsUrl
+    m.lyricsCache = parsed
+    EnterLyricsMode(parsed)
+end sub
+
+' Lê o texto e decide: LRC ([mm:ss.xx]) = sincronizada; senão texto puro.
+function ParseLyrics(raw as String) as Object
+    result = { mode: "none", lines: [] }
+    if (raw = "") then return result
+
+    text = raw
+    if (Len(text) > 0 and Asc(Left(text, 1)) = 65279) then text = Mid(text, 2) ' tira o BOM
+    text = CreateObject("roRegex", "\r\n|\r", "").ReplaceAll(text, chr(10))
+
+    reStamp = CreateObject("roRegex", "\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]", "")
+    reLine = CreateObject("roRegex", "^((?:\s*\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\])+)\s*(.*)$", "")
+    reMeta = CreateObject("roRegex", "^\[[A-Za-z]+:[^\]]*\]$", "")
+    reOffset = CreateObject("roRegex", "^\[offset:\s*([+-]?\d+)\s*\]$", "i")
+    reWord = CreateObject("roRegex", "<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>", "")
+
+    synced = []
+    plain = []
+    offsetSec = 0.0
+
+    for each rawLine in text.Split(chr(10))
+        line = rawLine.Trim()
+        if (reOffset.IsMatch(line))
+            offsetSec = Val(reOffset.Match(line)[1]) / 1000
+        else if (reLine.IsMatch(line))
+            parts = reLine.Match(line)
+            body = reWord.ReplaceAll(parts[2], "").Trim()
+            ' uma linha pode ter vários tempos: [00:10.00][01:20.00]Refrão
+            for each st in reStamp.MatchAll(parts[1])
+                t = Val(st[1]) * 60 + Val(st[2])
+                if (st.count() > 3)
+                    if (st[3] <> Invalid and st[3] <> "") then t = t + Val("0." + st[3])
+                end if
+                synced.push({ t: t, s: body })
+            end for
+        else if (reMeta.IsMatch(line))
+            ' [ar:..] [ti:..] [al:..] etc.: ignora
+        else
+            plain.push(line)
+        end if
+    end for
+
+    if (synced.count() >= 2)
+        for each ln in synced
+            ln.t = ln.t - offsetSec
+            if (ln.t < 0) then ln.t = 0
+        end for
+        synced.SortBy("t")
+        if (synced.count() > 800) then synced = [] ' fora do normal: ignora
+        if (synced.count() > 0)
+            result.mode = "synced"
+            result.lines = synced
+        end if
+        return result
+    end if
+
+    ' texto puro: tira brancos do começo/fim e junta parágrafos em branco repetidos
+    lines = []
+    lastBlank = true
+    for each p in plain
+        if (p = "")
+            if (not lastBlank)
+                lines.push({ t: -1, s: "" })
+                lastBlank = true
+            end if
+        else
+            lines.push({ t: -1, s: p })
+            lastBlank = false
+        end if
+        if (lines.count() >= 600) then exit for
+    end for
+    while (lines.count() > 0 and lines[lines.count() - 1].s = "")
+        lines.pop()
+    end while
+
+    if (lines.count() > 0)
+        result.mode = "plain"
+        result.lines = lines
+    end if
+    return result
+end function
+
+sub EnterLyricsMode(parsed as Object)
+    m.lyrics = parsed
+    m.lyricsMode = parsed.mode
+    m.lyricTimer.control = "stop"
+    m.lyricAnim.control = "stop"
+    m.lyricList.translation = [0, 0]
+
+    if (parsed.mode = "synced")
+        m.lyricsAnchor = 3
+        m.lyricsCursor = -1
+        m.lyricHint.callFunc("setText", "")
+        m.lyricScroll.visible = false
+    else
+        m.lyricsAnchor = 1
+        m.lyricsCursor = 0
+        hintW = m.lyricHint.callFunc("setText", tr("Up/Down to scroll"))
+        m.lyricHint.translation = [1152 - hintW, 108]
+        if (parsed.lines.count() <= 5) then m.lyricHint.callFunc("setText", "")
+    end if
+
+    m.lyricViewport.visible = true
+    Relayout()
+    RenderLyrics(0)
+
+    if (parsed.mode = "synced")
+        m.lyricTimer.control = "start"
+        UpdateLyricsSync(CurrentLyricPos())
+    else
+        UpdateLyricScrollbar()
+    end if
+
+    ' texto puro: o foco vai para a cena para ela receber Cima/Baixo com certeza
+    if (not m.settingsPanel.visible and not m.aboutPanel.visible) then FocusPlayer()
+end sub
+
+sub ExitLyricsMode()
+    m.lyricTimer.control = "stop"
+    m.lyricAnim.control = "stop"
+    m.lyricList.translation = [0, 0]
+    m.lyricViewport.visible = false
+    m.lyricScroll.visible = false
+    m.lyricHint.callFunc("setText", "")
+    if (m.lyricsMode = "none") then return
+
+    m.lyricsMode = "none"
+    m.lyrics = Invalid
+    m.artistname.visible = true
+    SetAlbumName(m.currentAlbum) ' devolve a pílula do álbum (respeita a configuração) e refaz o layout
+    if (not m.settingsPanel.visible and not m.aboutPanel.visible) then FocusPlayer()
+end sub
+
+sub FocusPlayer()
+    if (m.lyricsMode = "plain")
+        m.top.setFocus(true)
+    else
+        m.video.setFocus(true)
+    end if
+end sub
+
+function LyricTextAt(idx as Integer) as Dynamic
+    if (m.lyrics = Invalid) then return Invalid
+    if (m.lyricsMode = "synced" and idx = -1) then return "..." ' antes da 1ª linha
+    if (idx < 0 or idx >= m.lyrics.lines.count()) then return Invalid
+    s = m.lyrics.lines[idx].s
+    if (m.lyricsMode = "synced" and s = "") then return "..." ' pausa instrumental
+    return s
+end function
+
+' dir: +1 = o conteúdo sobe uma linha, -1 = desce, 0 = sem animação
+sub RenderLyrics(dir as Integer)
+    synced = (m.lyricsMode = "synced")
+    for k = 0 to 6
+        slot = m.lyricSlots[k]
+        txt = LyricTextAt(m.lyricsCursor + (k - m.lyricsAnchor))
+        if (txt = Invalid)
+            slot.group.visible = false
+        else if (txt = "")
+            slot.group.visible = false ' linha em branco do texto puro: só deixa o espaço
+        else
+            slot.group.visible = true
+            slot.txt.text = txt
+
+            isActive = (synced and k = m.lyricsAnchor)
+            if (slot.active <> isActive)
+                slot.active = isActive
+                if (isActive)
+                    slot.bg.uri = "pkg:/images/ag_lyric_card_active.png"
+                    slot.txt.color = "0xFFFFFFFF"
+                else
+                    slot.bg.uri = "pkg:/images/ag_lyric_card.png"
+                    slot.txt.color = "0xDCEBFFFF"
+                end if
+            end if
+
+            op = 1.0
+            if (synced)
+                dist = Abs(k - m.lyricsAnchor)
+                if (dist = 1)
+                    op = 0.6
+                else if (dist = 2)
+                    op = 0.32
+                else if (dist > 2)
+                    op = 0.0
+                end if
+            end if
+            slot.group.opacity = op
+        end if
+    end for
+
+    if (dir <> 0)
+        off = m.lyricSlotH * dir
+        m.lyricList.translation = [0, off]
+        m.lyricInterp.keyValue = [[0, off], [0, 0]]
+        m.lyricAnim.control = "stop"
+        m.lyricAnim.control = "start"
+    end if
+end sub
+
+' ---- Caso B
+
+function CurrentLyricPos() as Float
+    p = m.video.position
+    if (p = Invalid) then p = 0
+    if (m.parsedDeeplink <> Invalid)
+        if (m.parsedDeeplink.timeOffset <> Invalid) then p = p + m.parsedDeeplink.timeOffset
+    end if
+    return p * 1.0
+end function
+
+function FindLyricIndex(positionSeconds as Float) as Integer
+    lo = 0
+    hi = m.lyrics.lines.count() - 1
+    ans = -1
+    while (lo <= hi)
+        middleIndex = Int((lo + hi) / 2)
+        lyricLine = m.lyrics.lines[middleIndex]
+        if (lyricLine.t <= positionSeconds)
+            ans = middleIndex
+            lo = middleIndex + 1
+        else
+            hi = middleIndex - 1
+        end if
+    end while
+    return ans
+end function
+
+sub UpdateLyricsSync(positionSeconds as Dynamic)
+    if (m.lyricsMode <> "synced" or m.lyrics = Invalid) then return
+    idx = FindLyricIndex(positionSeconds + m.lyricsLead)
+    if (idx = m.lyricsCursor) then return
+
+    dir = 1
+    if (idx < m.lyricsCursor) then dir = -1
+    if (Abs(idx - m.lyricsCursor) > 1) then dir = 0 ' pulo grande (seek): sem animação
+    m.lyricsCursor = idx
+    RenderLyrics(dir)
+end sub
+
+sub onLyricTimer()
+    if (m.lyricsMode <> "synced") then return
+    TRY
+        UpdateLyricsSync(CurrentLyricPos())
+    CATCH e
+        print("lyrics timer failed")
+    END TRY
+end sub
+
+' ---- Caso C
+
+sub ScrollLyrics(delta as Integer)
+    if (m.lyrics = Invalid) then return
+    maxCursor = m.lyrics.lines.count() - 5
+    if (maxCursor < 0) then maxCursor = 0
+    newCursor = m.lyricsCursor + delta
+    if (newCursor < 0) then newCursor = 0
+    if (newCursor > maxCursor) then newCursor = maxCursor
+    if (newCursor = m.lyricsCursor) then return
+
+    m.lyricsCursor = newCursor
+    RenderLyrics(delta)
+    UpdateLyricScrollbar()
+end sub
+
+sub UpdateLyricScrollbar()
+    total = m.lyrics.lines.count()
+    if (m.lyricsMode <> "plain" or total <= 5)
+        m.lyricScroll.visible = false
+        return
+    end if
+    m.lyricScroll.visible = true
+    trackH = 308
+    h = Int(trackH * 5 / total)
+    if (h < 28) then h = 28
+    maxCursor = total - 5
+    y = 214 + Int((trackH - h) * m.lyricsCursor / maxCursor)
+    m.lyricThumb.height = h
+    m.lyricThumb.translation = [1166, y]
 end sub
