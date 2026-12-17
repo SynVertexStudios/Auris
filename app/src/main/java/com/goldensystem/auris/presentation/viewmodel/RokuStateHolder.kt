@@ -355,25 +355,31 @@ fun refresh() {
     // ------------------------------------------------------------ sincronização com a UI
 
     private fun applySnapshot(p: RokuPlayer, snap: RokuSnapshot) {
-        val song = p.currentQueue.getOrNull(snap.index) ?: return
-        val previousId = playbackStateHolder.stablePlayerState.value.currentSong?.id
-        val songChanged = previousId != song.id
+    val song = p.currentQueue.getOrNull(snap.index) ?: return
+    val previousId = playbackStateHolder.stablePlayerState.value.currentSong?.id
+    val songChanged = previousId != song.id
 
-        castStateHolder.setRemotePosition(snap.positionMs)
-        playbackStateHolder.setCurrentPosition(snap.positionMs)
-        listeningStatsTracker.onProgress(snap.positionMs, snap.isPlaying)
-        playbackStateHolder.updateStablePlayerState {
-            it.copy(
-                totalDuration = snap.durationMs.takeIf { d -> d > 0 } ?: song.duration.coerceAtLeast(0L),
-                currentSong = song,
-                lyrics = if (songChanged) null else it.lyrics,
-                isLoadingLyrics = if (songChanged) true else it.isLoadingLyrics,
-                isPlaying = snap.isPlaying,
-                playWhenReady = snap.isPlaying
-            )
-        }
-        if (songChanged) onSongChanged?.invoke(song.albumArtUriString)
+    castStateHolder.setRemotePosition(snap.positionMs)
+    playbackStateHolder.setCurrentPosition(snap.positionMs)
+    listeningStatsTracker.onProgress(snap.positionMs, snap.isPlaying)
+
+    // Prioriza song.duration (exato, do banco). Só usa snap.durationMs se song.duration for 0.
+    // Roku reporta duration errado em AAC ADTS (8s, 15s) que faz a UI achar que a música acabou.
+    val totalDuration = song.duration.takeIf { it > 0L }
+        ?: snap.durationMs.coerceAtLeast(0L)
+
+    playbackStateHolder.updateStablePlayerState {
+        it.copy(
+            totalDuration = totalDuration,
+            currentSong = song,
+            lyrics = if (songChanged) null else it.lyrics,
+            isLoadingLyrics = if (songChanged) true else it.isLoadingLyrics,
+            isPlaying = snap.isPlaying,
+            playWhenReady = snap.isPlaying
+        )
     }
+    if (songChanged) onSongChanged?.invoke(song.albumArtUriString)
+}
 
     private fun handleEvent(event: RokuEvent) {
         when (event) {

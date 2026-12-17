@@ -387,10 +387,10 @@ suspend fun load(
         }
 
         if (st.state.hasMedia) {
-            lastActivePosition = st.positionMs
-            lastActiveDuration = st.durationMs
-        }
-
+    lastActivePosition = st.positionMs
+    // Prioriza song.duration: Roku reporta duration errado em AAC ADTS (8s, 15s)
+    lastActiveDuration = song.duration.takeIf { it > 0L } ?: st.durationMs
+}
         val reportedPlaying = st.state == RokuPlayerState.PLAY || st.state == RokuPlayerState.BUFFER
         val isPlaying = if (now < playStateLockUntil) _snapshot.value.isPlaying else reportedPlaying
         publish(
@@ -416,19 +416,22 @@ suspend fun load(
     }
 
     private fun publish(
-        song: Song?,
-        isPlaying: Boolean,
-        isBuffering: Boolean,
-        positionMs: Long,
-        durationMs: Long
-    ) {
-        _snapshot.value = RokuSnapshot(
-            index = index,
-            songId = song?.id,
-            isPlaying = isPlaying,
-            isBuffering = isBuffering,
-            positionMs = positionMs.coerceAtLeast(0L),
-            durationMs = durationMs.takeIf { it > 0 } ?: (song?.duration ?: 0L)
-        )
-    }
+    song: Song?,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    positionMs: Long,
+    durationMs: Long
+) {
+    // Prioriza song.duration (exato, do banco) e só usa o reportado do Roku como fallback.
+    // O Roku reporta duration errado (8s, 15s) em AAC ADTS transcodificado.
+    val realDuration = song?.duration?.takeIf { it > 0L } ?: durationMs.coerceAtLeast(0L)
+    _snapshot.value = RokuSnapshot(
+        index = index,
+        songId = song?.id,
+        isPlaying = isPlaying,
+        isBuffering = isBuffering,
+        positionMs = positionMs.coerceAtLeast(0L),
+        durationMs = realDuration
+    )
+}
 }
