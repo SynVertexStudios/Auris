@@ -1,15 +1,23 @@
 THIRD-PARTY NOTICES
 
-Este projeto incorpora código-fonte, modificações ou componentes originalmente desenvolvidos por terceiros.
+This project incorporates source code, modifications, or components originally developed by third parties.
 
 theovilardo
 
-Copyright (c) 2024 theovilardo
+Copyright © 2024 theovilardo.
 
-Partes deste projeto são derivadas ou adaptadas de seu trabalho original.
+Certain portions of this project are derived from or adapted from their original work.
 
-Os direitos autorais e as condições de licenciamento do código original permanecem preservados, conforme sua licença aplicável.
+The original copyright notices and licensing conditions remain preserved, in accordance with the applicable license.
 
-Outros componentes
+The original project is licensed under the MIT License.
 
-Bibliotecas, dependências e demais componentes de terceiros permanecem sujeitos às respectivas licenças e direitos autorais.
+Other Third-Party Components
+
+Libraries, dependencies, and other third-party components remain subject to their respective licenses and copyright notices.
+
+---
+
+AURIS
+
+Developed and published under Syn Vertex Studios.
